@@ -5,6 +5,13 @@ import { useT, type TKey } from "../../i18n";
 import { Header, Loading } from "../../ui";
 import { useStoreData } from "./StoreHome";
 
+// Iniciais do nome para o avatar (sem nome, só o número: "#").
+function initials(name: string) {
+  const words = name.match(/\p{L}+/gu);
+  if (!words) return "#";
+  return (words[0][0] + (words.length > 1 ? words[words.length - 1][0] : "")).toUpperCase();
+}
+
 // Atualiza a cada poucos segundos enquanto a tela está aberta.
 function usePolling(fn: () => void, ms: number) {
   const ref = useRef(fn);
@@ -88,6 +95,7 @@ export default function StoreConversations() {
           <div className="panel clist">
             {list.map((c) => (
               <button key={c.id} aria-current={c.id === current} onClick={() => setParams({ c: c.id })}>
+                <span className="av" aria-hidden="true">{initials(who(c))}</span>
                 <span className="h">{who(c)}<span>{when(c.last_message_at, lang)}</span></span>
                 <span className={`chip ${c.needs_owner ? "hot" : c.status === "ai" ? "okc" : ""}`}>
                   {c.needs_owner ? t("needsYou") : t(`conv_${c.status}` as TKey)}
@@ -98,9 +106,12 @@ export default function StoreConversations() {
           {conv && (
             <div className="panel stackv">
               <div className="row" style={{ justifyContent: "space-between" }}>
-                <div>
-                  <b style={{ fontSize: 18 }}>{who(conv)}</b>
-                  <div className="small">{conv.channel === "site" ? "Site" : "WhatsApp"} · {conv.contacts?.phone}</div>
+                <div className="row" style={{ flexWrap: "nowrap", gap: 12 }}>
+                  <span className="av lg" aria-hidden="true">{initials(who(conv))}</span>
+                  <div>
+                    <b style={{ fontSize: 18 }}>{who(conv)}</b>
+                    <div className="small">{conv.channel === "site" ? "Site" : "WhatsApp"} · {conv.contacts?.phone}</div>
+                  </div>
                 </div>
                 <div className="row">
                   {conv.status !== "ai" && <button className="btn sm" onClick={() => setStatus("ai")}>{t("giveBackToAi")}</button>}

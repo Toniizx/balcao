@@ -1,9 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { supabase, num, day, type Store, type StoreOverview, type Conversation } from "../../lib";
+import { supabase, type Store, type StoreOverview, type Conversation } from "../../lib";
 import { useAuth } from "../../auth";
 import { useT } from "../../i18n";
-import { Header, Loading, Meter } from "../../ui";
+import { CreditsTicket, Header, Loading } from "../../ui";
 import { WhatsAppCard } from "../../WhatsAppCard";
 
 type StoreCtx = { store: Store | null; overview: StoreOverview | null; reload: () => Promise<void> };
@@ -31,7 +31,7 @@ export function StoreDataProvider({ children }: { children: ReactNode }) {
 export const useStoreData = () => useContext(Ctx);
 
 export default function StoreHome() {
-  const { t, lang } = useT();
+  const { t } = useT();
   const { store, overview, reload } = useStoreData();
   const [pending, setPending] = useState<Conversation[]>([]);
 
@@ -55,19 +55,12 @@ export default function StoreHome() {
       <Header title={store.name} lede={overview.plan_name ?? undefined} />
       <div className="stackv">
         <div className="grid2">
-          <div className="panel">
-            <div className="big">{num(total, lang)}</div>
-            <p className="small" style={{ margin: "6px 0 10px" }}>
-              {t("creditsLeft")} · {t("creditsOf", { total: num(planTotal, lang) })}
-              {store.credits_extra > 0 && ` · ${t("plusExtra", { n: num(store.credits_extra, lang) })}`}
-            </p>
-            {planTotal > 0 && <Meter value={total} total={planTotal} />}
-            <p className="small" style={{ marginTop: 10 }}>{t("renews")} {day(store.period_end, lang)} · {t("periodReplies")}: {num(overview.replies_this_period, lang)}</p>
+          <CreditsTicket total={total} planTotal={planTotal} extra={store.credits_extra} periodEnd={store.period_end} replies={overview.replies_this_period} plan={overview.plan_name}>
             <button className="switch" aria-pressed={store.ai_enabled} onClick={() => void toggleAi()}>
               <i />{store.ai_enabled ? t("aiOn") : t("aiOff")}
             </button>
             {!store.ai_enabled && <p className="small" style={{ margin: 0 }}>{t("aiOffHint")}</p>}
-          </div>
+          </CreditsTicket>
           <WhatsAppCard storeId={store.id} />
         </div>
         <div className="panel">
@@ -75,7 +68,7 @@ export default function StoreHome() {
           {pending.length === 0 ? <p className="small">{t("noConversations")}</p> : (
             <div className="stackv">
               {pending.map((c) => (
-                <Link key={c.id} to={`/app/conversas?c=${c.id}`} className="panel" style={{ textDecoration: "none", color: "inherit", padding: 12 }}>
+                <Link key={c.id} to={`/app/conversas?c=${c.id}`} className="panel item">
                   <b>{c.contacts?.name || c.contacts?.phone}</b>
                   <div className="small">{c.handoff_reason || c.summary}</div>
                 </Link>

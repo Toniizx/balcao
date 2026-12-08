@@ -28,9 +28,9 @@ function AdminArea() {
   if (role !== "admin") return <Navigate to="/" replace />;
   return (
     <Shell title={t("appName")} subtitle="Admin" links={[
-      { to: "/admin", label: t("dashboard"), end: true },
-      { to: "/admin/lojas", label: t("stores") },
-      { to: "/admin/planos", label: t("plans") },
+      { to: "/admin", label: t("dashboard"), icon: "grid", end: true },
+      { to: "/admin/lojas", label: t("stores"), icon: "store" },
+      { to: "/admin/planos", label: t("plans"), icon: "layers" },
     ]}>
       <Outlet />
     </Shell>
@@ -42,10 +42,10 @@ function StoreShell() {
   const { store } = useStoreData();
   return (
     <Shell title={store?.name ?? "…"} subtitle={store?.niche ?? undefined} links={[
-      { to: "/app", label: t("home"), end: true },
-      { to: "/app/conversas", label: t("conversations") },
-      { to: "/app/ia", label: t("aiSettings") },
-      { to: "/app/plano", label: t("myPlan") },
+      { to: "/app", label: t("home"), icon: "home", end: true },
+      { to: "/app/conversas", label: t("conversations"), icon: "chat" },
+      { to: "/app/ia", label: t("aiSettings"), icon: "spark" },
+      { to: "/app/plano", label: t("myPlan"), icon: "receipt" },
     ]}>
       <Outlet />
     </Shell>

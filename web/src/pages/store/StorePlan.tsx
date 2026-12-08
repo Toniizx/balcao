@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { supabase, money, num, day, when, MODULES, type LedgerRow, type Plan } from "../../lib";
+import { supabase, money, num, when, MODULES, type LedgerRow, type Plan } from "../../lib";
 import { useT, type TKey } from "../../i18n";
-import { Header, Loading, Meter } from "../../ui";
+import { CreditsTicket, Header, Loading } from "../../ui";
 import { useStoreData } from "./StoreHome";
 
 export function Ledger({ rows }: { rows: LedgerRow[] }) {
@@ -49,15 +49,7 @@ export default function StorePlan() {
       <Header title={plan ? `${plan.name} · ${money(plan.price_cents, plan.currency, lang)}` : t("noPlan")} lede={t("buyCredits")} />
       <div className="stackv">
         <div className="grid2">
-          <div className="panel">
-            <div className="big">{num(total, lang)}</div>
-            <p className="small" style={{ margin: "6px 0 10px" }}>
-              {t("creditsLeft")} · {t("creditsOf", { total: num(plan?.monthly_credits ?? 0, lang) })}
-              {store.credits_extra > 0 && ` · ${t("plusExtra", { n: num(store.credits_extra, lang) })}`}
-            </p>
-            {!!plan?.monthly_credits && <Meter value={total} total={plan.monthly_credits} />}
-            <p className="small" style={{ marginTop: 10 }}>{t("renews")} {day(store.period_end, lang)} · {t("periodReplies")}: {num(overview.replies_this_period, lang)}</p>
-          </div>
+          <CreditsTicket total={total} planTotal={plan?.monthly_credits ?? 0} extra={store.credits_extra} periodEnd={store.period_end} replies={overview.replies_this_period} plan={plan?.name} />
           <div className="panel">
             <h2>{t("planModules")}</h2>
             <div className="row">

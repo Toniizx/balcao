@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { supabase, errorText } from "../lib";
 import { useAuth } from "../auth";
-import { useT, type Lang, type TKey } from "../i18n";
+import { useT, type TKey } from "../i18n";
+import { Awning, Brand, Prefs } from "../ui";
 
 function claimError(error: unknown, t: (k: TKey) => string) {
   return errorText(error).includes("invalid setup code") ? t("invalidCode") : errorText(error);
@@ -9,7 +10,7 @@ function claimError(error: unknown, t: (k: TKey) => string) {
 
 // Tela de entrada. Enquanto não existe admin, oferece criar a conta de administrador.
 export default function Login() {
-  const { t, lang, setLang } = useT();
+  const { t } = useT();
   const { adminExists, refresh } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -63,7 +64,8 @@ export default function Login() {
   return (
     <div className="center">
       <form className="panel card stackv" onSubmit={submit}>
-        <div className="brand">{t("appName")}</div>
+        <Awning />
+        <Brand />
         <div>
           <h1 style={{ fontSize: 28 }}>{setup ? t("setupTitle") : t("signInTitle")}</h1>
           <p className="lede">{setup ? t("setupLede") : t("signInLede")}</p>
@@ -83,10 +85,7 @@ export default function Login() {
         )}
         {msg && <p className={msg.ok ? "ok" : "err"} role="status">{msg.text}</p>}
         <button className="btn" disabled={busy}>{setup ? t("createAdmin") : t("signIn")}</button>
-        <select aria-label={t("language")} value={lang} onChange={(e) => setLang(e.target.value as Lang)}>
-          <option value="pt-BR">Português</option>
-          <option value="en">English</option>
-        </select>
+        <Prefs />
       </form>
     </div>
   );
@@ -101,7 +100,8 @@ export function NoAccess() {
   return (
     <div className="center">
       <div className="panel card stackv">
-        <div className="brand">{t("appName")}</div>
+        <Awning />
+        <Brand />
         {adminExists === false ? (
           <>
             <h1 style={{ fontSize: 28 }}>{t("setupTitle")}</h1>
