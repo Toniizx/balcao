@@ -67,6 +67,18 @@ export type Store = {
   period_start: string;
   period_end: string;
   max_ai_replies_per_conversation: number;
+  notify_phone: string | null;
+  missed_call_message: string;
+};
+
+export type WhatsAppSession = {
+  store_id: string;
+  status: "disconnected" | "connecting" | "qr" | "connected";
+  wanted: boolean;
+  phone: string | null;
+  qr: string | null;
+  last_error: string | null;
+  updated_at: string;
 };
 
 export type LedgerRow = {
@@ -89,7 +101,7 @@ export type Conversation = {
   handoff_reason: string | null;
   summary: string | null;
   last_message_at: string;
-  contacts: { name: string | null; phone: string } | null;
+  contacts: { id: string; name: string | null; phone: string; ai_ignore: boolean } | null;
 };
 
 export type Message = {
@@ -97,6 +109,8 @@ export type Message = {
   author: "customer" | "ai" | "owner" | "system";
   body: string;
   created_at: string;
+  send_status: "pending" | "sending" | "sent" | "failed" | null;
+  error: string | null;
 };
 
 export function money(cents: number | null | undefined, currency: string | null | undefined, locale: string) {

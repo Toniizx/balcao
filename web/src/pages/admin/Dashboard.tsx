@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { supabase, money, usd, num, type StoreOverview } from "../../lib";
+import { supabase, money, usd, num, when, type StoreOverview } from "../../lib";
 import { useT } from "../../i18n";
 import { Header, Loading, Meter, WaChip } from "../../ui";
 
@@ -18,6 +18,30 @@ export function useOverview() {
 }
 
 const totalCredits = (s: StoreOverview) => s.credits_monthly + s.credits_extra;
+
+// O servidor do WhatsApp avisa a cada 30 segundos que está vivo.
+function ServerStatus() {
+  const { t, lang } = useT();
+  const [hb, setHb] = useState<{ last_seen: string; sessions: number; version: string | null } | null | undefined>(undefined);
+  useEffect(() => {
+    const load = () =>
+      supabase.from("server_heartbeat").select("last_seen, sessions, version").maybeSingle().then(({ data }) => setHb(data ?? null));
+    load();
+    const id = setInterval(load, 30_000);
+    return () => clearInterval(id);
+  }, []);
+  if (hb === undefined) return null;
+  const online = !!hb && Date.now() - new Date(hb.last_seen).getTime() < 120_000;
+  return (
+    <div className="panel kpi">
+      <div className="l">{t("serverStatus")}</div>
+      <div className="v"><span className={`chip ${online ? "okc" : "hot"}`} style={{ fontSize: 16 }}>{online ? t("serverOnline") : t("serverOffline")}</span></div>
+      <div className="c">
+        {hb ? `${t("serverSessions", { n: num(hb.sessions, lang) })} · ${t("serverLastSeen")} ${when(hb.last_seen, lang)}` : t("serverNever")}
+      </div>
+    </div>
+  );
+}
 
 export default function Dashboard() {
   const { t, lang } = useT();
@@ -42,6 +66,7 @@ export default function Dashboard() {
           <div className="panel kpi"><div className="l">{t("monthlyRevenue")}</div><div className="v" style={{ fontSize: revenue.size > 1 ? 24 : undefined }}>{revenueText}</div></div>
           <div className="panel kpi"><div className="l">{t("aiCost")}</div><div className="v">{usd(cost, lang)}</div></div>
           <div className="panel kpi"><div className="l">{t("aiReplies")}</div><div className="v">{num(replies, lang)}</div></div>
+          <ServerStatus />
         </div>
         <div className="panel">
           <h2>{t("lowCredits")}</h2>

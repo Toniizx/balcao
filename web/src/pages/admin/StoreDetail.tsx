@@ -3,7 +3,9 @@ import { Link, useParams } from "react-router-dom";
 import { supabase, money, usd, num, day, errorText, MODELS, type Plan, type Store, type StoreOverview, type LedgerRow } from "../../lib";
 import { useT } from "../../i18n";
 import { Header, Loading, Meter, WaChip } from "../../ui";
+import { WhatsAppCard } from "../../WhatsAppCard";
 import { Ledger } from "../store/StorePlan";
+import { WhatsAppSettings } from "../store/StoreAI";
 
 export default function StoreDetail() {
   const { id } = useParams();
@@ -97,6 +99,11 @@ export default function StoreDetail() {
           <div className="panel kpi"><div className="l">{t("renews")}</div><div className="v">{day(store.period_end, lang)}</div><div className="c">{ov.plan_name ?? t("noPlan")} {ov.price_cents != null && `· ${money(ov.price_cents, ov.currency, lang)}`}</div></div>
           <div className="panel kpi"><div className="l">{t("aiReplies")}</div><div className="v">{num(ov.replies_this_period, lang)}</div></div>
           <div className="panel kpi"><div className="l">{t("aiCost")}</div><div className="v">{usd(Number(ov.cost_usd_this_period), lang)}</div></div>
+        </div>
+
+        <div className="grid2">
+          <WhatsAppCard storeId={store.id} onChange={load} />
+          <WhatsAppSettings store={store} onSaved={load} />
         </div>
 
         <div className="grid2">

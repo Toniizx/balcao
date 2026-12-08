@@ -3,7 +3,8 @@ import { Link } from "react-router-dom";
 import { supabase, num, day, type Store, type StoreOverview, type Conversation } from "../../lib";
 import { useAuth } from "../../auth";
 import { useT } from "../../i18n";
-import { Header, Loading, Meter, WaChip } from "../../ui";
+import { Header, Loading, Meter } from "../../ui";
+import { WhatsAppCard } from "../../WhatsAppCard";
 
 type StoreCtx = { store: Store | null; overview: StoreOverview | null; reload: () => Promise<void> };
 const Ctx = createContext<StoreCtx>({ store: null, overview: null, reload: async () => {} });
@@ -62,18 +63,12 @@ export default function StoreHome() {
             </p>
             {planTotal > 0 && <Meter value={total} total={planTotal} />}
             <p className="small" style={{ marginTop: 10 }}>{t("renews")} {day(store.period_end, lang)} · {t("periodReplies")}: {num(overview.replies_this_period, lang)}</p>
-          </div>
-          <div className="panel stackv">
-            <div className="row" style={{ justifyContent: "space-between" }}>
-              <h2 style={{ margin: 0 }}>{t("whatsapp")}</h2>
-              <WaChip status={overview.whatsapp_status} />
-            </div>
-            {overview.whatsapp_status !== "connected" && <p className="small" style={{ margin: 0 }}>{t("waSoon")}</p>}
             <button className="switch" aria-pressed={store.ai_enabled} onClick={() => void toggleAi()}>
               <i />{store.ai_enabled ? t("aiOn") : t("aiOff")}
             </button>
             {!store.ai_enabled && <p className="small" style={{ margin: 0 }}>{t("aiOffHint")}</p>}
           </div>
+          <WhatsAppCard storeId={store.id} />
         </div>
         <div className="panel">
           <h2>{t("needsYou")}</h2>

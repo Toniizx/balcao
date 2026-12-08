@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { supabase, errorText } from "../../lib";
+import { supabase, errorText, type Store } from "../../lib";
 import { useT } from "../../i18n";
 import { Header, Loading } from "../../ui";
 import { useStoreData } from "./StoreHome";
@@ -44,6 +44,49 @@ export default function StoreAI() {
           {!text.trim() && <button type="button" className="btn ghost" onClick={() => setText(t("knowledgeTemplate"))}>{t("useTemplate")}</button>}
         </div>
       </form>
+      <div style={{ maxWidth: 860, marginTop: 12 }}>
+        <WhatsAppSettings store={store} onSaved={reload} />
+      </div>
     </>
+  );
+}
+
+// Número que recebe os avisos e a mensagem de chamada perdida. Usado também no painel do admin.
+export function WhatsAppSettings({ store, onSaved }: { store: Store; onSaved: () => void | Promise<void> }) {
+  const { t } = useT();
+  const [phone, setPhone] = useState(store.notify_phone ?? "");
+  const [missed, setMissed] = useState(store.missed_call_message);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  useEffect(() => {
+    setPhone(store.notify_phone ?? "");
+    setMissed(store.missed_call_message);
+  }, [store.notify_phone, store.missed_call_message]);
+
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    const { error } = await supabase.rpc("update_store_whatsapp_settings", {
+      p_store: store.id,
+      p_notify_phone: phone,
+      p_missed_call_message: missed,
+    });
+    setMsg(error ? { ok: false, text: errorText(error) } : { ok: true, text: t("saved") });
+    await onSaved();
+  }
+
+  return (
+    <form className="panel stackv" onSubmit={save}>
+      <h2 style={{ margin: 0 }}>{t("waSettings")}</h2>
+      <label className="f" htmlFor={`np-${store.id}`}>{t("notifyPhone")}
+        <input id={`np-${store.id}`} type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="(11) 98888-7777" />
+        <small>{t("notifyPhoneHint")}</small>
+      </label>
+      <label className="f" htmlFor={`mc-${store.id}`}>{t("missedCallMessage")}
+        <textarea id={`mc-${store.id}`} rows={3} value={missed} onChange={(e) => setMissed(e.target.value)} maxLength={1000} />
+        <small>{t("missedCallHint")}</small>
+      </label>
+      {msg && <p className={msg.ok ? "ok" : "err"} role="status">{msg.text}</p>}
+      <div><button className="btn">{t("save")}</button></div>
+    </form>
   );
 }

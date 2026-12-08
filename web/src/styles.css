@@ -109,6 +109,14 @@ tr.link:hover td { background: color-mix(in srgb, var(--teal) 6%, transparent); 
 .m.ai { background: var(--teal); color: #fff; align-self: flex-end; border-bottom-right-radius: 4px; }
 .m.owner { background: var(--ink); color: var(--bg); align-self: flex-end; border-bottom-right-radius: 4px; }
 .m.system { align-self: center; background: transparent; color: var(--mute); font-size: 13px; }
+.m .st { display: block; font-size: 12px; margin-top: 4px; opacity: .8; }
+.m .st.bad { opacity: 1; font-weight: 700; }
+.m.ai .st.bad, .m.owner .st.bad { color: #ffd0dc; }
+.composer { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; border-top: 1px solid var(--line); padding-top: 12px; }
+.composer textarea { min-height: 48px; }
+.qr { display: grid; justify-items: center; gap: 10px; text-align: center; }
+.qr img { width: min(280px, 100%); aspect-ratio: 1; border-radius: 12px; background: #fff; padding: 8px; }
+.note { background: color-mix(in srgb, var(--claret) 9%, var(--panel)); border-radius: 12px; padding: 10px 12px; font-size: 14px; }
 .sum { background: color-mix(in srgb, var(--teal) 11%, var(--panel)); border-radius: 12px; padding: 10px 12px; font-size: 14px; }
 
 /* login */
