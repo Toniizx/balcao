@@ -1,0 +1,13 @@
+services:
+  balcao:
+    build: .
+    env_file: .env
+    restart: always
+    # Só pode existir UM servidor ligado para as mesmas lojas, senão o WhatsApp derruba as sessões.
+    deploy:
+      replicas: 1
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
