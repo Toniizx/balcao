@@ -105,6 +105,8 @@ Abra o endereço que aparecer (normalmente http://localhost:5173).
 
 A cada mudança nas pastas `web` ou `landing` enviada para a branch `main`, o GitHub monta tudo de novo e publica sozinho (arquivo `.github/workflows/site.yml`, aba **Actions** do repositório). Leva uns 2 minutos.
 
+Se depois de uma atualização a tela continuar igual, recarregue a página (no computador: Ctrl+Shift+R; no celular: feche a aba e abra de novo). O navegador pode guardar a versão antiga por até 10 minutos.
+
 Na primeira vez, se o link não abrir: no GitHub, vá em **Settings > Pages**, em **Source** escolha **Deploy from a branch**, branch **gh-pages**, pasta **/ (root)**, e clique em **Save**.
 
 Quem preenche o formulário da página de vendas aparece no admin, em **Interessados**, com botão pra chamar no WhatsApp e o status (novo, conversando, fechou, perdido). O formulário grava direto no banco: visitantes só conseguem enviar, nunca ler, e o mesmo número repetido em menos de 1 hora é ignorado.
@@ -159,48 +161,52 @@ Um programa Node.js que fica ligado 24 horas. Ele mantém o WhatsApp de cada loj
 
 O WhatsApp não oficial (Baileys) sempre tem algum risco de bloqueio do número. As proteções acima diminuem esse risco, mas não zeram. Não use o sistema para disparo em massa.
 
-### Colocar numa VPS (Ubuntu)
+### Colocar numa VPS (um comando só)
 
 Você vai precisar de:
-- uma VPS com 2 GB de memória, de preferência em São Paulo, perto do banco;
+- uma VPS com Ubuntu e pelo menos 2 GB de memória, de preferência em São Paulo, perto do banco. A Hostinger, por exemplo, tem data center em São Paulo e um "Terminal do navegador" no painel, então não precisa instalar nada no seu computador;
 - a chave secreta do Supabase: Supabase > Project Settings > API Keys > Secret keys (começa com `sb_secret_`);
-- uma chave da API do Claude: console.anthropic.com > API Keys. A conta precisa ter crédito, que é cobrado à parte.
+- uma chave da API do Claude: console.anthropic.com > API Keys (começa com `sk-ant-`). A conta precisa ter crédito, que é cobrado à parte.
 
-No terminal da VPS (`ssh root@IP-DA-VPS`), rode estes comandos um depois do outro:
-
-```bash
-curl -fsSL https://get.docker.com | sh
-```
-
-```bash
-git clone https://github.com/Toniizx/balcao.git
-```
-
-Se o repositório for privado, o GitHub pede seu usuário e um token (GitHub > Settings > Developer settings > Personal access tokens).
+Passo a passo:
+1. Contrate a VPS com **Ubuntu 24.04** e escolha São Paulo como local.
+2. No painel da VPS, abra o terminal (na Hostinger: VPS > seu servidor > "Terminal do navegador").
+3. Cole esta linha e aperte Enter:
 
 ```bash
-cd balcao/server && cp .env.example .env && nano .env
+curl -fsSL https://raw.githubusercontent.com/Toniizx/balcao/main/server/install.sh | bash
 ```
 
-Preencha `SUPABASE_SECRET_KEY` e `ANTHROPIC_API_KEY`, salve (Ctrl+O, Enter) e saia (Ctrl+X).
+4. Quando ele pedir, cole a chave do Supabase e aperte Enter. Depois a chave do Claude e Enter.
+5. Espere aparecer "Pronto! O servidor está ligado." (uns 5 minutos na primeira vez).
 
+O instalador:
+- instala o Docker;
+- baixa o Balcão em `/opt/balcao`;
+- guarda as chaves só na VPS (`/opt/balcao/server/.env`);
+- liga o servidor, que volta sozinho se a VPS reiniciar;
+- liga a **atualização automática**: a cada 10 minutos a VPS confere se tem versão nova no GitHub e, se a pasta `server` mudou, se atualiza sozinha. Se a atualização der erro, a versão antiga continua ligada.
+
+Depois de ligar, no painel do admin o quadro "Servidor do WhatsApp" fica verde. Então, no app da loja, clique em "Conectar WhatsApp" e leia o QR Code com o celular da loja.
+
+Comandos úteis no terminal da VPS:
+
+Ver o que o servidor está fazendo (para sair, Ctrl+C):
 ```bash
-docker compose up -d --build
+cd /opt/balcao/server && docker compose logs -f
 ```
 
-Pronto. Para ver o que o servidor está fazendo:
-
+Ver as atualizações automáticas:
 ```bash
-docker compose logs -f
+journalctl -u balcao-update
 ```
 
-Para atualizar quando tiver versão nova:
-
+Trocar as chaves (salve com Ctrl+O, Enter e saia com Ctrl+X; depois rode a linha de instalação de novo):
 ```bash
-git pull && docker compose up -d --build
+nano /opt/balcao/server/.env
 ```
 
-No painel do admin, o quadro "Servidor do WhatsApp" mostra se ele está ligado.
+Rodar a linha de instalação de novo não estraga nada: ela só atualiza.
 
 Rode **só um** servidor por vez. Dois servidores com as mesmas lojas fazem o WhatsApp derrubar as sessões.
 
