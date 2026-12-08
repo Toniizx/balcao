@@ -41,11 +41,15 @@ npm run dev
 
 Abra o endereço que aparecer (normalmente http://localhost:5173).
 
-### Colocar o app na internet
+### O app na internet
 
-`npm run build` gera a pasta `web/dist`, que funciona em qualquer hospedagem de site estático (Vercel, Netlify, Cloudflare Pages, GitHub Pages). Na Vercel ou Netlify: importe o repositório, pasta raiz `web`, comando `npm run build`, pasta de saída `dist`.
+O app fica em **https://toniizx.github.io/balcao/**. A cada mudança na pasta `web` enviada para a branch `main`, o GitHub monta o site de novo e publica sozinho (arquivo `.github/workflows/site.yml`, aba **Actions** do repositório). Leva uns 2 minutos.
 
-Depois, no Supabase, em Authentication > URL Configuration, troque o Site URL pelo endereço do app.
+Na primeira vez, se o link não abrir: no GitHub, vá em **Settings > Pages**, em **Source** escolha **Deploy from a branch**, branch **gh-pages**, pasta **/ (root)**, e clique em **Save**.
+
+Para outra hospedagem (Vercel, Netlify, Cloudflare Pages): pasta raiz `web`, comando `npm run build`, pasta de saída `dist`.
+
+No Supabase, em Authentication > URL Configuration, use o endereço do app como Site URL.
 
 ### Primeiro acesso
 
