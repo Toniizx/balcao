@@ -128,6 +128,9 @@ const pt = {
   change: "Mudança",
   back: "Voltar",
   maxReplies: "Máx. de respostas da IA por conversa",
+  setupCode: "Código de configuração",
+  setupCodeHint: "O código secreto que veio junto com o sistema. Só quem tem ele vira administrador.",
+  invalidCode: "Código de configuração errado.",
 };
 
 type Dict = typeof pt;
@@ -258,6 +261,9 @@ const en: Dict = {
   change: "Change",
   back: "Back",
   maxReplies: "Max AI replies per conversation",
+  setupCode: "Setup code",
+  setupCodeHint: "The secret code that came with the system. Only whoever has it becomes the administrator.",
+  invalidCode: "Wrong setup code.",
 };
 
 const DICTS = { "pt-BR": pt, en } as const;

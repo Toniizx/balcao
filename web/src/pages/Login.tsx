@@ -1,7 +1,11 @@
 import { useState, type FormEvent } from "react";
 import { supabase, errorText } from "../lib";
 import { useAuth } from "../auth";
-import { useT, type Lang } from "../i18n";
+import { useT, type Lang, type TKey } from "../i18n";
+
+function claimError(error: unknown, t: (k: TKey) => string) {
+  return errorText(error).includes("invalid setup code") ? t("invalidCode") : errorText(error);
+}
 
 // Tela de entrada. Enquanto não existe admin, oferece criar a conta de administrador.
 export default function Login() {
@@ -9,6 +13,7 @@ export default function Login() {
   const { adminExists, refresh } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const setup = adminExists === false;
@@ -19,13 +24,27 @@ export default function Login() {
     setMsg(null);
     try {
       if (setup) {
-        const { data, error } = await supabase.auth.signUp({ email, password });
-        if (error) throw error;
-        if (!data.session) {
-          setMsg({ ok: true, text: t("checkEmail") });
+        // A conta pode já existir: código errado na primeira tentativa (já está logada)
+        // ou voltou depois de confirmar o e-mail (entra com a mesma senha).
+        const current = await supabase.auth.getSession();
+        const signedIn = !!current.data.session || !(await supabase.auth.signInWithPassword({ email, password })).error;
+        if (!signedIn) {
+          const { data, error } = await supabase.auth.signUp({
+            email,
+            password,
+            options: { emailRedirectTo: window.location.origin + window.location.pathname },
+          });
+          if (error) throw error;
+          if (!data.session) {
+            setMsg({ ok: true, text: t("checkEmail") });
+            return;
+          }
+        }
+        const claim = await supabase.rpc("claim_first_admin", { p_code: code });
+        if (claim.error) {
+          setMsg({ ok: false, text: claimError(claim.error, t) });
           return;
         }
-        await supabase.rpc("claim_first_admin");
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) {
@@ -56,6 +75,12 @@ export default function Login() {
           <input id="password" type="password" autoComplete={setup ? "new-password" : "current-password"} required minLength={setup ? 8 : undefined} value={password} onChange={(e) => setPassword(e.target.value)} />
           {setup && <small>{t("passwordHint")}</small>}
         </label>
+        {setup && (
+          <label className="f" htmlFor="code">{t("setupCode")}
+            <input id="code" required autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} placeholder="XXXX-XXXX-XXXX" />
+            <small>{t("setupCodeHint")}</small>
+          </label>
+        )}
         {msg && <p className={msg.ok ? "ok" : "err"} role="status">{msg.text}</p>}
         <button className="btn" disabled={busy}>{setup ? t("createAdmin") : t("signIn")}</button>
         <select aria-label={t("language")} value={lang} onChange={(e) => setLang(e.target.value as Lang)}>
@@ -72,6 +97,7 @@ export function NoAccess() {
   const { t } = useT();
   const { adminExists, refresh, signOut } = useAuth();
   const [err, setErr] = useState<string | null>(null);
+  const [code, setCode] = useState("");
   return (
     <div className="center">
       <div className="panel card stackv">
@@ -80,16 +106,22 @@ export function NoAccess() {
           <>
             <h1 style={{ fontSize: 28 }}>{t("setupTitle")}</h1>
             <p className="lede">{t("setupLede")}</p>
-            <button
-              className="btn"
-              onClick={async () => {
-                const { error } = await supabase.rpc("claim_first_admin");
-                if (error) setErr(errorText(error));
+            <form
+              className="stackv"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setErr(null);
+                const { error } = await supabase.rpc("claim_first_admin", { p_code: code });
+                if (error) setErr(claimError(error, t));
                 else await refresh();
               }}
             >
-              {t("claimAdmin")}
-            </button>
+              <label className="f" htmlFor="na-code">{t("setupCode")}
+                <input id="na-code" required autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} placeholder="XXXX-XXXX-XXXX" />
+                <small>{t("setupCodeHint")}</small>
+              </label>
+              <button className="btn">{t("claimAdmin")}</button>
+            </form>
           </>
         ) : (
           <p className="lede">{t("noStore")}</p>
