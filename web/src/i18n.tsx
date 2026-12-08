@@ -127,6 +127,7 @@ const pt = {
   date: "Data",
   change: "Mudança",
   back: "Voltar",
+  maxReplies: "Máx. de respostas da IA por conversa",
 };
 
 type Dict = typeof pt;
@@ -256,6 +257,7 @@ const en: Dict = {
   date: "Date",
   change: "Change",
   back: "Back",
+  maxReplies: "Max AI replies per conversation",
 };
 
 const DICTS = { "pt-BR": pt, en } as const;

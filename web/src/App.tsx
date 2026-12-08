@@ -1,0 +1,92 @@
+import { HashRouter, Navigate, Outlet, Route, Routes } from "react-router-dom";
+import { AuthProvider, useAuth } from "./auth";
+import { I18nProvider, useT } from "./i18n";
+import { Loading, Shell } from "./ui";
+import Login, { NoAccess } from "./pages/Login";
+import Dashboard, { StoresList } from "./pages/admin/Dashboard";
+import NewStore from "./pages/admin/NewStore";
+import StoreDetail from "./pages/admin/StoreDetail";
+import Plans from "./pages/admin/Plans";
+import StoreHome, { StoreDataProvider, useStoreData } from "./pages/store/StoreHome";
+import StoreConversations from "./pages/store/StoreConversations";
+import StoreAI from "./pages/store/StoreAI";
+import StorePlan from "./pages/store/StorePlan";
+
+function Gate() {
+  const { role } = useAuth();
+  if (role === "loading") return <Loading />;
+  if (role === "anon") return <Login />;
+  if (role === "admin") return <Navigate to="/admin" replace />;
+  if (role === "store") return <Navigate to="/app" replace />;
+  return <NoAccess />;
+}
+
+function AdminArea() {
+  const { role } = useAuth();
+  const { t } = useT();
+  if (role === "loading") return <Loading />;
+  if (role !== "admin") return <Navigate to="/" replace />;
+  return (
+    <Shell title={t("appName")} subtitle="Admin" links={[
+      { to: "/admin", label: t("dashboard"), end: true },
+      { to: "/admin/lojas", label: t("stores") },
+      { to: "/admin/planos", label: t("plans") },
+    ]}>
+      <Outlet />
+    </Shell>
+  );
+}
+
+function StoreShell() {
+  const { t } = useT();
+  const { store } = useStoreData();
+  return (
+    <Shell title={store?.name ?? "…"} subtitle={store?.niche ?? undefined} links={[
+      { to: "/app", label: t("home"), end: true },
+      { to: "/app/conversas", label: t("conversations") },
+      { to: "/app/ia", label: t("aiSettings") },
+      { to: "/app/plano", label: t("myPlan") },
+    ]}>
+      <Outlet />
+    </Shell>
+  );
+}
+
+function StoreArea() {
+  const { role } = useAuth();
+  if (role === "loading") return <Loading />;
+  if (role !== "store") return <Navigate to="/" replace />;
+  return (
+    <StoreDataProvider>
+      <StoreShell />
+    </StoreDataProvider>
+  );
+}
+
+export default function App() {
+  return (
+    <I18nProvider>
+      <AuthProvider>
+        <HashRouter>
+          <Routes>
+            <Route path="/" element={<Gate />} />
+            <Route path="/admin" element={<AdminArea />}>
+              <Route index element={<Dashboard />} />
+              <Route path="lojas" element={<StoresList />} />
+              <Route path="lojas/nova" element={<NewStore />} />
+              <Route path="lojas/:id" element={<StoreDetail />} />
+              <Route path="planos" element={<Plans />} />
+            </Route>
+            <Route path="/app" element={<StoreArea />}>
+              <Route index element={<StoreHome />} />
+              <Route path="conversas" element={<StoreConversations />} />
+              <Route path="ia" element={<StoreAI />} />
+              <Route path="plano" element={<StorePlan />} />
+            </Route>
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </HashRouter>
+      </AuthProvider>
+    </I18nProvider>
+  );
+}
