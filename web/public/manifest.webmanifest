@@ -1,0 +1,9 @@
+{
+  "name": "Balcão",
+  "short_name": "Balcão",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#ffe3dc",
+  "theme_color": "#0d7680",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
