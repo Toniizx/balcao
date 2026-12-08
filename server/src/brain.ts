@@ -10,7 +10,8 @@ import {
   type WAMessage,
 } from "baileys";
 import type { Logger } from "pino";
-import { generateReply } from "./ai.js";
+import { applyBooking, bookingContext, type BookingOutcome } from "./agenda.js";
+import { generateReply, type BookingContext } from "./ai.js";
 import { config } from "./config.js";
 import {
   db,
@@ -188,7 +189,7 @@ export class Brain {
   private async loadConversation(conversationId: string) {
     const [conv, msgs] = await Promise.all([
       db.from("conversations").select("*, contacts(*)").eq("id", conversationId).single(),
-      db.from("messages").select("id, author, body, created_at").eq("conversation_id", conversationId)
+      db.from("messages").select("id, author, body, created_at, send_status").eq("conversation_id", conversationId)
         .order("created_at", { ascending: false }).limit(config.historyMessages),
     ]);
     if (conv.error) throw conv.error;
@@ -239,7 +240,14 @@ export class Brain {
 
     window.add(now);
     const turns = buildHistory(rows, store.timezone, store.locale);
-    const ai = await generateReply(store, turns);
+    let agenda: BookingContext | null = null;
+    if (store.booking_enabled) {
+      agenda = await bookingContext(store, contact).catch((err) => {
+        this.log.warn({ err }, "não deu para ler a agenda; a IA responde sem marcar horário");
+        return null;
+      });
+    }
+    const ai = await generateReply(store, turns, agenda);
     this.log.info({ conversationId, model: ai.model, cost: ai.costUsd, callOwner: ai.callOwner, ok: ai.ok }, "IA respondeu");
 
     // Enquanto a IA pensava, o cliente mandou mais coisa ou o dono assumiu? Descarta e deixa a próxima rodada responder.
@@ -255,12 +263,32 @@ export class Brain {
       return;
     }
 
+    // A IA pediu para marcar, remarcar ou desmarcar: confere o horário na agenda antes de confirmar ao cliente.
+    let booked: BookingOutcome = {};
+    if (agenda && ai.booking.action !== "none") {
+      booked = await applyBooking(store, contact, conversationId, ai.booking).catch((err) => {
+        this.log.error({ err, conversationId }, "erro ao marcar horário");
+        return {
+          reply: store.locale === "en"
+            ? "I couldn't finish the booking right now. Someone from the team will confirm with you shortly."
+            : "Não consegui concluir o agendamento agora. Alguém da equipe já vai confirmar com você.",
+          failed: true,
+        };
+      });
+      if (booked.notify) void this.sendToOwner(session, store, booked.notify).catch((err) => this.log.warn({ err }, "não deu para avisar o dono"));
+      this.log.info({ conversationId, action: ai.booking.action, event: booked.event ?? null }, "agenda");
+    }
+    const text = booked.reply ?? ai.reply;
+
     const lastKey = session.lastCustomerKeys.get(conversationId);
     const to = contact.wa_jid ?? `${contact.phone}@s.whatsapp.net`;
-    const waId = await session.send(to, ai.reply, { typing: true, markRead: lastKey ? [lastKey] : [] });
+    const waId = await session.send(to, text, { typing: true, markRead: lastKey ? [lastKey] : [] });
     const saved = await insertMessage({
-      store_id: storeId, conversation_id: conversationId, author: "ai", body: ai.reply, wa_id: waId, send_status: "sent",
+      store_id: storeId, conversation_id: conversationId, author: "ai", body: text, wa_id: waId, send_status: "sent",
     });
+    if (booked.event) {
+      await insertMessage({ store_id: storeId, conversation_id: conversationId, author: "system", body: booked.event, send_status: null });
+    }
 
     const { data: charged, error } = await db.rpc("consume_credit", {
       p_store: storeId,
@@ -275,7 +303,8 @@ export class Brain {
     });
     if (error) this.log.error({ err: error }, "falha ao descontar crédito");
 
-    if (ai.callOwner) await this.handoff(session, store, conv, contact, ai.reason, last.body);
+    if (booked.failed) await this.handoff(session, store, conv, contact, "Erro ao marcar horário", last.body);
+    else if (ai.callOwner) await this.handoff(session, store, conv, contact, ai.reason, last.body);
     else if (charged === false) await this.handoff(session, store, conv, contact, "Créditos acabaram", last.body);
   }
 
@@ -288,19 +317,24 @@ export class Brain {
     );
   }
 
-  private async notifyOwner(session: StoreSession, store: StoreRow, contact: ContactRow, reason: string, lastText: string) {
+  // Mensagem para o WhatsApp pessoal do dono (o número de avisos que ele cadastrou).
+  async sendToOwner(session: StoreSession, store: Pick<StoreRow, "notify_phone" | "locale">, text: string) {
     if (!store.notify_phone || !session.connected) return;
     const phone = normalizePhone(store.notify_phone, store.locale);
     if (!phone || samePhone(phone, session.phone)) return;
     const jid = await session.resolveJid(phone);
     if (!jid) return;
+    await session.send(jid, text);
+  }
+
+  private async notifyOwner(session: StoreSession, store: StoreRow, contact: ContactRow, reason: string, lastText: string) {
     const who = contact.name ? `${contact.name} (${contact.phone})` : contact.phone;
     const quote = lastText.length > 200 ? `${lastText.slice(0, 200)}…` : lastText;
     const text =
       store.locale === "en"
         ? `🔔 *${who}* needs you on the store's WhatsApp.\nReason: ${reason}\nLast message: "${quote}"\n\nReply on the store's WhatsApp or in the app.`
         : `🔔 *${who}* precisa de você no WhatsApp da loja.\nMotivo: ${reason}\nÚltima mensagem: "${quote}"\n\nResponda pelo WhatsApp da loja ou pelo app.`;
-    await session.send(jid, text);
+    await this.sendToOwner(session, store, text);
   }
 
   // ---------- Chamadas ----------
@@ -328,7 +362,7 @@ export class Brain {
   private async missedCall(session: StoreSession, call: CallState) {
     const storeId = session.storeId;
     const store = await getStore(storeId);
-    if (!store || store.status !== "active" || !hasModule(store, "chamadas")) return;
+    if (!store || store.status !== "active" || !store.missed_call_enabled || !hasModule(store, "chamadas")) return;
     const pn = call.callerPn ?? (isPnUser(call.from) ? call.from : null);
     const phone = jidUser(pn ?? call.from);
     if (samePhone(phone, store.notify_phone)) return;

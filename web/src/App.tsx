@@ -12,6 +12,10 @@ import StoreHome, { StoreDataProvider, useStoreData } from "./pages/store/StoreH
 import StoreConversations from "./pages/store/StoreConversations";
 import StoreAI from "./pages/store/StoreAI";
 import StorePlan from "./pages/store/StorePlan";
+import StoreContacts from "./pages/store/StoreContacts";
+import StoreAgenda from "./pages/store/StoreAgenda";
+import StoreAgents from "./pages/store/StoreAgents";
+import StoreReputation from "./pages/store/StoreReputation";
 
 function Gate() {
   const { role } = useAuth();
@@ -44,10 +48,13 @@ function StoreShell() {
   const { store, base, preview } = useStoreData();
   return (
     <Shell title={store?.name ?? "…"} subtitle={store?.niche ?? undefined} links={[
-      { to: base, label: t("home"), icon: "home", end: true },
+      { to: base, label: t("navDashboard"), icon: "chart", end: true },
       { to: `${base}/conversas`, label: t("conversations"), icon: "chat" },
-      { to: `${base}/ia`, label: t("aiSettings"), icon: "spark" },
-      { to: `${base}/plano`, label: t("myPlan"), icon: "receipt" },
+      { to: `${base}/contatos`, label: t("navContacts"), icon: "users" },
+      { to: `${base}/agenda`, label: t("navAgenda"), icon: "calendar" },
+      { to: `${base}/agentes`, label: t("navAgents"), icon: "bot" },
+      { to: `${base}/reputacao`, label: t("navReputation"), icon: "star" },
+      { to: `${base}/plano`, label: t("navPlan"), icon: "receipt" },
     ]}>
       {preview && store && (
         <div className="preview" role="status">
@@ -84,6 +91,20 @@ function StoreArea() {
   );
 }
 
+// Páginas da loja: as mesmas para o dono (/app) e para o admin vendo a loja.
+const storeRoutes = (
+  <>
+    <Route index element={<StoreHome />} />
+    <Route path="conversas" element={<StoreConversations />} />
+    <Route path="contatos" element={<StoreContacts />} />
+    <Route path="agenda" element={<StoreAgenda />} />
+    <Route path="agentes" element={<StoreAgents />} />
+    <Route path="reputacao" element={<StoreReputation />} />
+    <Route path="ia" element={<StoreAI />} />
+    <Route path="plano" element={<StorePlan />} />
+  </>
+);
+
 export default function App() {
   return (
     <I18nProvider>
@@ -99,18 +120,8 @@ export default function App() {
               <Route path="planos" element={<Plans />} />
               <Route path="interessados" element={<Leads />} />
             </Route>
-            <Route path="/admin/lojas/:id/app" element={<AdminStoreView />}>
-              <Route index element={<StoreHome />} />
-              <Route path="conversas" element={<StoreConversations />} />
-              <Route path="ia" element={<StoreAI />} />
-              <Route path="plano" element={<StorePlan />} />
-            </Route>
-            <Route path="/app" element={<StoreArea />}>
-              <Route index element={<StoreHome />} />
-              <Route path="conversas" element={<StoreConversations />} />
-              <Route path="ia" element={<StoreAI />} />
-              <Route path="plano" element={<StorePlan />} />
-            </Route>
+            <Route path="/admin/lojas/:id/app" element={<AdminStoreView />}>{storeRoutes}</Route>
+            <Route path="/app" element={<StoreArea />}>{storeRoutes}</Route>
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </HashRouter>

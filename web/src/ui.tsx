@@ -1,5 +1,5 @@
-import { useEffect, useId, useState, type ReactNode } from "react";
-import { NavLink } from "react-router-dom";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { NavLink, useLocation } from "react-router-dom";
 import { useAuth } from "./auth";
 import { useT, type Lang } from "./i18n";
 import { num, day } from "./lib";
@@ -18,6 +18,19 @@ const ICONS = {
   moon: "M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z",
   globe: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3z",
   inbox: "M3.5 13.5 6.2 5h11.6l2.7 8.5V19a1.5 1.5 0 0 1-1.5 1.5h-14A1.5 1.5 0 0 1 3.5 19zM3.5 13.5h5l1.5 2.5h4l1.5-2.5h5",
+  chart: "M4 20h16M7 16.5v-5M12 16.5V7M17 16.5v-8.5",
+  users: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.7c2 .6 3.2 2.4 3.5 5.3",
+  calendar: "M4 6.5A1.5 1.5 0 0 1 5.5 5h13A1.5 1.5 0 0 1 20 6.5v12a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5zM4 10h16M8.5 3v4M15.5 3v4",
+  bot: "M12 3.5v3M7 6.5h10a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-6a3 3 0 0 1 3-3zM9 11.5v1.5M15 11.5v1.5M9.5 16h5",
+  star: "M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.9l-5.25 2.7 1-5.8L3.5 9.7l5.9-.9z",
+  plus: "M12 5v14M5 12h14",
+  left: "M14.5 6l-6 6 6 6",
+  right: "M9.5 6l6 6-6 6",
+  x: "M6 6l12 12M18 6 6 18",
+  phone: "M5 4h3.5l1.5 4-2 1.3a11 11 0 0 0 6.7 6.7L16 14l4 1.5V19a1.5 1.5 0 0 1-1.6 1.5A16 16 0 0 1 3.5 5.6 1.5 1.5 0 0 1 5 4z",
+  bell: "M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0",
+  refresh: "M20 11.5A8 8 0 1 0 17.7 17M20 5v6.5h-6.5",
+  search: "M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM20 20l-4.8-4.8",
 } as const;
 export type IconName = keyof typeof ICONS;
 
@@ -120,6 +133,15 @@ export function Shell({ title, subtitle, links, children }: {
   const { t } = useT();
   const { signOut } = useAuth();
   const initial = title.trim().charAt(0).toUpperCase() || "B";
+  const { pathname } = useLocation();
+  const navRef = useRef<HTMLDivElement>(null);
+  // No celular o menu de baixo rola para o lado: mantém o item aberto à vista.
+  useEffect(() => {
+    const nav = navRef.current;
+    const a = nav?.querySelector<HTMLElement>("a.active");
+    if (!nav || !a || nav.scrollWidth <= nav.clientWidth) return;
+    nav.scrollLeft = a.offsetLeft - (nav.clientWidth - a.offsetWidth) / 2;
+  }, [pathname]);
   return (
     <div className="app">
       <nav className="side" aria-label="Menu">
@@ -129,7 +151,7 @@ export function Shell({ title, subtitle, links, children }: {
           <span className="av" aria-hidden="true">{initial}</span>
           <span><b>{title}</b>{subtitle && <small>{subtitle}</small>}</span>
         </div>
-        <div className="nav">
+        <div className="nav" ref={navRef}>
           {links.map((l) => (
             <NavLink key={l.to} to={l.to} end={l.end}>
               <Icon name={l.icon} />
@@ -248,6 +270,82 @@ export function CopyButton({ text }: { text: string }) {
     >
       {done ? t("copied") : t("copy")}
     </button>
+  );
+}
+
+// Painel que desliza por cima da página (formulário de contato, horário...). Usa <dialog>:
+// o navegador cuida do foco, do Esc e de bloquear o fundo.
+export function Drawer({ open, title, onClose, children, wide }: {
+  open: boolean;
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+  wide?: boolean;
+}) {
+  const { t } = useT();
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    if (open && !d.open) d.showModal();
+    if (!open && d.open) d.close();
+  }, [open]);
+  return (
+    <dialog
+      ref={ref}
+      className={`drawer${wide ? " wide" : ""}`}
+      aria-label={title}
+      onClose={onClose}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose(); // clique fora do painel
+      }}
+    >
+      {open && (
+        <div className="dbody">
+          <div className="dhead">
+            <h2>{title}</h2>
+            <button type="button" className="iconbtn" onClick={onClose} aria-label={t("close")} title={t("close")}>
+              <Icon name="x" size={18} />
+            </button>
+          </div>
+          {children}
+        </div>
+      )}
+    </dialog>
+  );
+}
+
+// Estrelas de 0 a 5 (aceita meia estrela, ex.: 4,6).
+export function Stars({ value, size = 18 }: { value: number; size?: number }) {
+  const { t, lang } = useT();
+  const v = Math.max(0, Math.min(5, value));
+  return (
+    <span className="stars" role="img" aria-label={t("starsOf5", { n: v.toLocaleString(lang, { maximumFractionDigits: 1 }) })}>
+      {[0, 1, 2, 3, 4].map((i) => (
+        <span key={i} className="star" style={{ width: size, height: size }}>
+          <Icon name="star" size={size} />
+          <span className="fill" style={{ width: `${Math.max(0, Math.min(1, v - i)) * 100}%` }}>
+            <Icon name="star" size={size} />
+          </span>
+        </span>
+      ))}
+    </span>
+  );
+}
+
+// Abas simples (botões com aria-pressed).
+export function Tabs<T extends string>({ value, options, onChange, label }: {
+  value: T;
+  options: { id: T; label: string }[];
+  onChange: (v: T) => void;
+  label: string;
+}) {
+  return (
+    <div className="seg" role="group" aria-label={label}>
+      {options.map((o) => (
+        <button key={o.id} type="button" aria-pressed={o.id === value} onClick={() => onChange(o.id)}>{o.label}</button>
+      ))}
+    </div>
   );
 }
 

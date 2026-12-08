@@ -22,6 +22,12 @@ export type StoreRow = {
   max_ai_replies_per_conversation: number;
   notify_phone: string | null;
   missed_call_message: string;
+  missed_call_enabled: boolean;
+  booking_enabled: boolean;
+  booking_hours: Record<string, [string, string][]>;
+  booking_slot_min: number;
+  booking_min_notice_min: number;
+  booking_days_ahead: number;
   plans: { modules: string[] } | null;
 };
 
@@ -34,6 +40,7 @@ export type ContactRow = {
   opted_out: boolean;
   ai_ignore: boolean;
   last_missed_call_at: string | null;
+  stage: string;
 };
 
 export type ConversationRow = {
@@ -58,7 +65,8 @@ export type MessageRow = {
 };
 
 const STORE_COLUMNS =
-  "id, name, niche, status, locale, timezone, ai_model, ai_enabled, ai_knowledge, credits_monthly, credits_extra, max_ai_replies_per_conversation, notify_phone, missed_call_message, plans(modules)";
+  "id, name, niche, status, locale, timezone, ai_model, ai_enabled, ai_knowledge, credits_monthly, credits_extra, max_ai_replies_per_conversation, notify_phone, missed_call_message, " +
+  "missed_call_enabled, booking_enabled, booking_hours, booking_slot_min, booking_min_notice_min, booking_days_ahead, plans(modules)";
 
 export async function getStore(storeId: string): Promise<StoreRow | null> {
   const { data, error } = await db.from("stores").select(STORE_COLUMNS).eq("id", storeId).maybeSingle();

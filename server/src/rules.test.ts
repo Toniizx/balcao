@@ -70,6 +70,19 @@ test("buildHistory: junta mensagens seguidas, marca dono e começa pelo cliente"
   assert.equal(turns[4].role, "user");
 });
 
+test("buildHistory: registro da agenda e rótulos em inglês", () => {
+  const rows = [
+    { author: "customer" as const, body: "can I book Saturday 11?", created_at: "2026-12-07T17:00:00Z", send_status: null },
+    { author: "ai" as const, body: "Done!", created_at: "2026-12-07T17:01:00Z", send_status: "sent" },
+    { author: "system" as const, body: "Appointment booked", created_at: "2026-12-07T17:01:01Z", send_status: null },
+    { author: "owner" as const, body: "See you", created_at: "2026-12-07T17:02:00Z", send_status: "sent" },
+    { author: "system" as const, body: "Reminder", created_at: "2026-12-07T17:03:00Z", send_status: "sent" },
+  ];
+  const turns = buildHistory(rows, "America/New_York", "en");
+  assert.equal(turns[1].content, "Done!\n[Store calendar] Appointment booked\n[Owner] See you\n[Automatic notice] Reminder");
+  assert.match(buildHistory(rows, "America/Sao_Paulo", "pt-BR")[1].content, /\[Agenda da loja\] Appointment booked/);
+});
+
 test("stamp usa o fuso da loja", () => {
   assert.match(stamp("2026-12-07T17:01:00Z", "America/Sao_Paulo", "pt-BR"), /07\/12 14:01$/);
 });

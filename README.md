@@ -1,13 +1,13 @@
 # Balcão
 
-Plataforma para vender automação de atendimento para negócios locais: atendente de IA no WhatsApp e no site, chamada perdida, avaliações e reativação de clientes. Cada loja tem um app com tudo dela, e o admin controla planos e créditos.
+Plataforma para vender automação de atendimento para negócios locais: atendente de IA no WhatsApp e no site, agenda que a IA preenche sozinha, funil de contatos, chamada perdida, lembretes e avaliações no Google. Cada loja tem um app com tudo dela, e o admin controla planos e créditos.
 
 ## Partes
 
 | Pasta | O que é | Status |
 |---|---|---|
 | `supabase/migrations` | Banco de dados (Supabase): lojas, planos, créditos, conversas, WhatsApp | Aplicado no projeto `balcao` |
-| `supabase/functions` | Funções no servidor do Supabase: `admin-create-store` cria a loja e a conta do dono | Publicada |
+| `supabase/functions` | Funções no servidor do Supabase: `admin-create-store` (cria a loja e a conta do dono), `calendar-feed` (agenda no celular), `google-reviews` (nota e avaliações do Google) | Publicadas |
 | `web` | App: login, painel do admin e app da loja | Pronto |
 | `server` | Servidor 24h: WhatsApp (Baileys) + IA (Claude) | Pronto, falta ligar numa VPS |
 | `prototipos` | Demo clicável do app e calculadora de planos | Pronto |
@@ -28,6 +28,63 @@ Plataforma para vender automação de atendimento para negócios locais: atenden
 - Dono da loja só vê os dados da própria loja e só edita o texto da IA (`update_store_settings`).
 - Créditos só mudam por funções: `admin_adjust_credits` (admin) e `consume_credit` (só o servidor).
 - Credenciais do WhatsApp (`whatsapp_auth`) só o servidor acessa.
+
+## App da loja (CRM)
+
+| Página | O que tem |
+|---|---|
+| Painel | Valor fechado, novos contatos, horários marcados, conversão, funil (chegaram → atendidos → agendaram → fecharam), contatos por dia, próximos horários e conversas que precisam do dono. Filtro de 7, 30 ou 90 dias. |
+| Conversas | Caixa de entrada com os dados do contato ao lado: etapa, valor, etiquetas, anotações, próximo horário e botão para ligar ou desligar a IA naquele contato. Quando a IA marca um horário, aparece "Agendamento criado" no meio da conversa. |
+| Contatos | Funil em colunas (Novo lead, Em atendimento, Agendado, Fechado, Perdido): arraste o cartão para mudar de etapa. Também tem a lista com busca e o botão "Novo contato". |
+| Agenda | Semana com os horários de atendimento, os horários marcados (pela IA ou pelo dono) e a linha de "agora". Aba de horários de atendimento e serviços (duração e preço). Aba "No celular" com o link para assinar no iPhone ou no Google Agenda. |
+| Agentes | Cada automação com status (Piloto automático, Pausado, Falta configurar), botão de ligar e a mensagem que ela manda: atendente IA, agendador, retorno de ligação, lembrete de horário e pedido de avaliação. Reativação aparece como "Em breve". |
+| Reputação | Nota do Google, total de avaliações, as avaliações mais recentes, link para avaliar e pedidos de avaliação enviados. Só nos planos com o módulo Avaliações. |
+
+O contato muda de etapa sozinho:
+- chega como **Novo lead**;
+- vai para **Em atendimento** quando a IA ou o dono responde;
+- vai para **Agendado** quando um horário é marcado;
+- vai para **Fechado** quando o dono marca o horário como "Veio". Se o contato não tem valor, ganha o preço do serviço.
+
+O dono pode mudar a etapa na mão a qualquer momento.
+
+### Como a IA marca horário
+
+1. Na Agenda > Horários e serviços, o dono coloca os dias e horários de atendimento, os serviços com duração e preço, e liga "A IA marca horários sozinha".
+2. Em cada conversa, a IA recebe os horários livres dos próximos dias (até 14), já descontando o que está marcado.
+3. Quando o cliente confirma, a IA marca, remarca ou desmarca. O servidor confere de novo se o horário está livre antes de gravar. Se não estiver, a IA oferece outros três horários.
+4. O dono recebe um aviso no WhatsApp pessoal a cada horário marcado, remarcado ou desmarcado.
+
+Por enquanto é uma agenda por loja. Ainda não dá para separar por profissional (por exemplo, um barbeiro por agenda).
+
+### Agenda no celular
+
+Na Agenda > No celular tem um link secreto da agenda da loja.
+- **iPhone ou Mac**: toque em "Abrir no iPhone ou Mac" e confirme.
+- **Android ou Google Agenda**: no computador, abra o Google Agenda, clique no + ao lado de "Outras agendas" > "Do URL", cole o link e salve. Ela aparece no celular depois.
+
+A agenda do celular só mostra os horários: ela não manda nada de volta para o Balcão. O iPhone atualiza a cada 15 minutos, mais ou menos. O Google pode levar algumas horas, por isso cada horário novo também chega como aviso no WhatsApp. Se o link vazar, clique em "Gerar link novo" e o antigo para de funcionar.
+
+### Avaliações do Google
+
+A página Reputação busca a loja no Google Maps e mostra a nota e as avaliações. Para funcionar, a plataforma precisa de uma chave da API do Google Maps (uma só, para todas as lojas):
+
+1. Em console.cloud.google.com, crie um projeto e ative o faturamento. O Google dá um crédito mensal grátis que cobre bem o uso de várias lojas.
+2. Em "APIs e serviços" > "Biblioteca", ative a **Places API (New)**.
+3. Em "APIs e serviços" > "Credenciais", crie uma chave de API. Restrinja a chave à Places API (New).
+4. No Supabase: Edge Functions > Secrets, crie o segredo `GOOGLE_MAPS_API_KEY` com a chave.
+
+Limites do Google:
+- ele mostra no máximo 5 avaliações por vez (as mais relevantes) e não dá quantas avaliações tem de cada nota;
+- responder avaliação pelo app precisa da API do Perfil da Empresa no Google, que pede aprovação do Google. Por enquanto o botão "Responder no Google" abre a avaliação no Google.
+
+O pedido de avaliação automático manda o link para o cliente pelo WhatsApp algumas horas depois que o horário termina (o dono escolhe quantas, na página Agentes). Quem foi marcado como "Faltou" ou desmarcou não recebe. Cada contato recebe no máximo um pedido a cada 60 dias.
+
+### E o n8n?
+
+O n8n é uma ferramenta para ligar sistemas diferentes com fluxos ("quando chegar mensagem, chama a IA, depois grava na planilha..."). Quem usa n8n geralmente junta várias ferramentas de fora.
+
+No Balcão tudo isso já está dentro do próprio sistema: o servidor recebe a mensagem, chama a IA, marca na agenda, manda o lembrete e o pedido de avaliação. Não precisa de n8n, e fica mais barato e com menos coisa para quebrar. O n8n só faria sentido no futuro, para ligar o Balcão a um sistema de fora que algum cliente já usa.
 
 ## Como usar
 
@@ -82,6 +139,8 @@ Um programa Node.js que fica ligado 24 horas. Ele mantém o WhatsApp de cada loj
 - Quando a IA chama o dono, a conversa vai para "Precisa de você" e o dono recebe um aviso no WhatsApp pessoal dele, se tiver configurado.
 - Se alguém liga no WhatsApp da loja e ninguém atende, manda a mensagem de chamada perdida. Isso só vale nos planos com "Chamada perdida" e não gasta crédito.
 - Envia as mensagens que o dono escreve na tela de conversas do app.
+- Marca, remarca e desmarca horários na agenda quando a loja liga "A IA marca horários sozinha".
+- Manda o lembrete de horário (entre 24 horas e 1 hora antes, só entre 8h e 21h) e o pedido de avaliação depois do atendimento, quando estão ligados na página Agentes. Lembretes e pedidos não gastam crédito.
 
 ### Proteções do número
 

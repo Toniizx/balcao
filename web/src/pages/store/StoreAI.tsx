@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
 import { supabase, errorText, type Store } from "../../lib";
 import { useT } from "../../i18n";
 import { Header, Loading } from "../../ui";
@@ -6,7 +7,7 @@ import { useStoreData } from "./StoreHome";
 
 export default function StoreAI() {
   const { t } = useT();
-  const { store, reload } = useStoreData();
+  const { store, reload, base } = useStoreData();
   const [text, setText] = useState("");
   const [enabled, setEnabled] = useState(true);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -29,7 +30,7 @@ export default function StoreAI() {
 
   return (
     <>
-      <Header title={t("aiSettings")} lede={t("knowledgeLede")} />
+      <Header title={t("aiSettings")} lede={t("knowledgeLede")} action={<Link className="btn ghost sm" to={`${base}/agentes`}>{t("navAgents")}</Link>} />
       <form className="panel stackv" onSubmit={save} style={{ maxWidth: 860 }}>
         <button type="button" className="switch" aria-pressed={enabled} onClick={() => setEnabled(!enabled)}>
           <i />{enabled ? t("aiOn") : t("aiOff")}

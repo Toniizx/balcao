@@ -1,16 +1,11 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
-import { supabase, when, errorText, type Conversation, type Message } from "../../lib";
+import { Link } from "react-router-dom";
+import { CONTACT_COLUMNS, initials, phoneText, storeCurrency, supabase, when, errorText, type Contact, type Conversation, type Message } from "../../lib";
 import { useT, type TKey } from "../../i18n";
-import { Header, Loading } from "../../ui";
+import { Header, Icon, Loading } from "../../ui";
 import { useStoreData } from "./StoreHome";
-
-// Iniciais do nome para o avatar (sem nome, só o número: "#").
-function initials(name: string) {
-  const words = name.match(/\p{L}+/gu);
-  if (!words) return "#";
-  return (words[0][0] + (words.length > 1 ? words[words.length - 1][0] : "")).toUpperCase();
-}
+import { ContactExtras, ContactForm, StageChip, sourceLabel } from "./ContactPanel";
 
 // Atualiza a cada poucos segundos enquanto a tela está aberta.
 function usePolling(fn: () => void, ms: number) {
@@ -26,7 +21,7 @@ function usePolling(fn: () => void, ms: number) {
 
 export default function StoreConversations() {
   const { t, lang } = useT();
-  const { store } = useStoreData();
+  const { store, overview, base } = useStoreData();
   const [params, setParams] = useSearchParams();
   const [list, setList] = useState<Conversation[] | null>(null);
   const [msgs, setMsgs] = useState<Message[]>([]);
@@ -38,7 +33,7 @@ export default function StoreConversations() {
 
   const loadList = useCallback(async () => {
     if (!store) return;
-    const { data } = await supabase.from("conversations").select("*, contacts(id, name, phone, ai_ignore)").eq("store_id", store.id)
+    const { data } = await supabase.from("conversations").select(`*, contacts(${CONTACT_COLUMNS})`).eq("store_id", store.id)
       .order("last_message_at", { ascending: false }).limit(100);
     setList((data as Conversation[]) ?? []);
   }, [store]);
@@ -63,7 +58,7 @@ export default function StoreConversations() {
 
   if (!list) return <Loading />;
   const conv = list.find((c) => c.id === current);
-  const who = (c: Conversation) => c.contacts?.name || c.contacts?.phone || t("customer");
+  const who = (c: Conversation) => c.contacts?.name || (c.contacts ? phoneText(c.contacts.phone) : t("customer"));
   const label: Record<Message["author"], string> = { customer: "", ai: t("ai"), owner: t("you"), system: t("automatic") };
 
   async function act(fn: () => PromiseLike<{ error: unknown }>) {
@@ -84,6 +79,9 @@ export default function StoreConversations() {
 
   const setStatus = (status: Conversation["status"]) =>
     conv && act(() => supabase.rpc("set_conversation_status", { p_conversation: conv.id, p_status: status }));
+  // Contato editado no painel: atualiza a lista sem esperar a próxima leitura.
+  const setContact = (c: Contact) =>
+    setList((l) => l && l.map((x) => (x.contacts?.id === c.id ? { ...x, contacts: { ...x.contacts!, ...c } } : x)));
   const toggleIgnore = () =>
     conv?.contacts && act(() => supabase.rpc("set_contact_ai_ignore", { p_contact: conv.contacts!.id, p_ignore: !conv.contacts!.ai_ignore }));
 
@@ -110,7 +108,7 @@ export default function StoreConversations() {
                   <span className="av lg" aria-hidden="true">{initials(who(conv))}</span>
                   <div>
                     <b style={{ fontSize: 18 }}>{who(conv)}</b>
-                    <div className="small">{conv.channel === "site" ? "Site" : "WhatsApp"} · {conv.contacts?.phone}</div>
+                    <div className="small">{conv.channel === "site" ? "Site" : "WhatsApp"} · {conv.contacts ? phoneText(conv.contacts.phone) : ""}</div>
                   </div>
                 </div>
                 <div className="row">
@@ -121,13 +119,13 @@ export default function StoreConversations() {
               </div>
               {conv.needs_owner && conv.handoff_reason && <div className="note">{t("needsYou")}: {conv.handoff_reason}</div>}
               {conv.summary && <div className="sum">{conv.summary}</div>}
-              {conv.contacts && (
-                <button type="button" className="switch" aria-pressed={!conv.contacts.ai_ignore} onClick={toggleIgnore}>
-                  <i />{conv.contacts.ai_ignore ? t("aiIgnoresContact") : t("aiAnswersContact")}
-                </button>
-              )}
               <div className="msgs">
-                {msgs.map((m) => (
+                {msgs.map((m) => m.author === "system" && m.send_status === null ? (
+                  <div key={m.id} className="m event" role="note">
+                    <Icon name="calendar" size={15} />
+                    <span>{m.body}</span>
+                  </div>
+                ) : (
                   <div key={m.id} className={`m ${m.author}`}>
                     {label[m.author] && <small>{label[m.author]}</small>}
                     {m.body}
@@ -159,6 +157,30 @@ export default function StoreConversations() {
               )}
               {conv.channel === "whatsapp" && <p className="small" style={{ margin: 0 }}>{t("replyHint")}</p>}
             </div>
+          )}
+          {conv?.contacts && (
+            <aside className="panel cpanel" aria-label={t("contactDetails")}>
+              <div className="row" style={{ flexWrap: "nowrap", gap: 12 }}>
+                <span className="av lg" aria-hidden="true">{initials(who(conv))}</span>
+                <div>
+                  <b style={{ fontSize: 17 }}>{who(conv)}</b>
+                  <div><StageChip stage={conv.contacts.stage} /></div>
+                </div>
+              </div>
+              <button type="button" className="switch" aria-pressed={!conv.contacts.ai_ignore} onClick={toggleIgnore}>
+                <i />{conv.contacts.ai_ignore ? t("aiPausedContact") : t("aiActive")}
+              </button>
+              <dl className="facts">
+                <div><dt>{t("contactPhone")}</dt><dd><a href={`https://wa.me/${conv.contacts.phone}`} target="_blank" rel="noreferrer">{phoneText(conv.contacts.phone)}</a></dd></div>
+                {conv.contacts.email && <div><dt>{t("emailOpt")}</dt><dd>{conv.contacts.email}</dd></div>}
+                <div><dt>{t("source")}</dt><dd>{sourceLabel(t, conv.contacts.source)}</dd></div>
+                {conv.contacts.tags.length > 0 && <div><dt>{t("tags")}</dt><dd><span className="tags">{conv.contacts.tags.map((x) => <span key={x}>{x}</span>)}</span></dd></div>}
+              </dl>
+              <ContactExtras contact={conv.contacts} showChat={false} />
+              <hr className="sep" />
+              <ContactForm compact contact={conv.contacts} currency={storeCurrency(overview?.currency, store?.locale ?? "pt-BR")} onSaved={(c) => setContact(c)} />
+              <Link className="small" to={`${base}/contatos?id=${conv.contacts.id}`}>{t("seeContact")}</Link>
+            </aside>
           )}
         </div>
       )}

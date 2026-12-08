@@ -109,7 +109,8 @@ export function costUsd(model: string, usage: Usage, fallbackModel?: string): nu
 
 // ---------- Histórico para a IA ----------
 
-export type HistoryRow = { author: Author; body: string; created_at: string };
+// send_status null numa mensagem "system" = registro interno (ex.: horário marcado), o cliente não recebeu.
+export type HistoryRow = { author: Author; body: string; created_at: string; send_status?: string | null };
 export type Turn = { role: "user" | "assistant"; content: string };
 
 // Data e hora no fuso da loja, ex.: "sáb 07/12 14:32".
@@ -126,21 +127,27 @@ export function stamp(iso: string, timeZone: string, locale: string): string {
 // Cliente vira "user"; IA, dono e avisos automáticos viram "assistant" (falam pela loja).
 // Mensagens seguidas do mesmo lado são juntadas. O texto é sempre igual para a mesma
 // conversa, então o cache da Anthropic aproveita o começo da conversa entre uma resposta e outra.
+const LABELS = {
+  "pt-BR": { owner: "[Dono]", notice: "[Aviso automático]", event: "[Agenda da loja]", start: "[Início da conversa]" },
+  en: { owner: "[Owner]", notice: "[Automatic notice]", event: "[Store calendar]", start: "[Conversation start]" },
+};
+
 export function buildHistory(rows: HistoryRow[], timeZone: string, locale: string): Turn[] {
+  const L = locale === "en" ? LABELS.en : LABELS["pt-BR"];
   const turns: Turn[] = [];
   for (const row of rows) {
     const role = row.author === "customer" ? "user" : "assistant";
     let text: string;
     if (row.author === "customer") text = `[${stamp(row.created_at, timeZone, locale)}] ${row.body}`;
-    else if (row.author === "owner") text = `[Dono] ${row.body}`;
-    else if (row.author === "system") text = `[Aviso automático] ${row.body}`;
+    else if (row.author === "owner") text = `${L.owner} ${row.body}`;
+    else if (row.author === "system") text = `${row.send_status === null ? L.event : L.notice} ${row.body}`;
     else text = row.body;
     const last = turns[turns.length - 1];
     if (last && last.role === role) last.content += `\n${text}`;
     else turns.push({ role, content: text });
   }
   // A API pede que a conversa comece pelo cliente.
-  if (turns[0]?.role === "assistant") turns.unshift({ role: "user", content: "[Início da conversa]" });
+  if (turns[0]?.role === "assistant") turns.unshift({ role: "user", content: L.start });
   return turns;
 }
 

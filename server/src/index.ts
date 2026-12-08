@@ -1,4 +1,5 @@
 import pino from "pino";
+import { sendReminders, sendReviewRequests } from "./automations.js";
 import { Brain } from "./brain.js";
 import { config, SERVER_VERSION } from "./config.js";
 import { db } from "./db.js";
@@ -47,6 +48,8 @@ async function main() {
     every(5_000, "sessões", () => manager.reconcile()),
     every(2_000, "envio do dono", () => brain.processOutbox()),
     every(30_000, "heartbeat", heartbeat),
+    every(60_000, "lembretes", () => sendReminders(manager, log)),
+    every(60_000, "pedidos de avaliação", () => sendReviewRequests(manager, log)),
   ];
 
   let closing = false;
