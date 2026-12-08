@@ -1,4 +1,4 @@
-import { HashRouter, Navigate, Outlet, Route, Routes } from "react-router-dom";
+import { HashRouter, Link, Navigate, Outlet, Route, Routes, useParams } from "react-router-dom";
 import { AuthProvider, useAuth } from "./auth";
 import { I18nProvider, useT } from "./i18n";
 import { Loading, Shell } from "./ui";
@@ -39,16 +39,35 @@ function AdminArea() {
 
 function StoreShell() {
   const { t } = useT();
-  const { store } = useStoreData();
+  const { store, base, preview } = useStoreData();
   return (
     <Shell title={store?.name ?? "…"} subtitle={store?.niche ?? undefined} links={[
-      { to: "/app", label: t("home"), icon: "home", end: true },
-      { to: "/app/conversas", label: t("conversations"), icon: "chat" },
-      { to: "/app/ia", label: t("aiSettings"), icon: "spark" },
-      { to: "/app/plano", label: t("myPlan"), icon: "receipt" },
+      { to: base, label: t("home"), icon: "home", end: true },
+      { to: `${base}/conversas`, label: t("conversations"), icon: "chat" },
+      { to: `${base}/ia`, label: t("aiSettings"), icon: "spark" },
+      { to: `${base}/plano`, label: t("myPlan"), icon: "receipt" },
     ]}>
+      {preview && store && (
+        <div className="preview" role="status">
+          <span>{t("previewBanner", { name: store.name })}</span>
+          <Link className="btn ghost sm" to={`/admin/lojas/${store.id}`}>{t("backToAdmin")}</Link>
+        </div>
+      )}
       <Outlet />
     </Shell>
+  );
+}
+
+// O admin abre o app de uma loja do jeito que o dono vê, sem sair da própria conta.
+function AdminStoreView() {
+  const { role } = useAuth();
+  const { id } = useParams();
+  if (role === "loading") return <Loading />;
+  if (role !== "admin" || !id) return <Navigate to="/" replace />;
+  return (
+    <StoreDataProvider key={id} storeId={id} base={`/admin/lojas/${id}/app`}>
+      <StoreShell />
+    </StoreDataProvider>
   );
 }
 
@@ -76,6 +95,12 @@ export default function App() {
               <Route path="lojas/nova" element={<NewStore />} />
               <Route path="lojas/:id" element={<StoreDetail />} />
               <Route path="planos" element={<Plans />} />
+            </Route>
+            <Route path="/admin/lojas/:id/app" element={<AdminStoreView />}>
+              <Route index element={<StoreHome />} />
+              <Route path="conversas" element={<StoreConversations />} />
+              <Route path="ia" element={<StoreAI />} />
+              <Route path="plano" element={<StorePlan />} />
             </Route>
             <Route path="/app" element={<StoreArea />}>
               <Route index element={<StoreHome />} />

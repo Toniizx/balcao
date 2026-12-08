@@ -6,11 +6,13 @@ import { useT } from "../../i18n";
 import { CreditsTicket, Header, Loading } from "../../ui";
 import { WhatsAppCard } from "../../WhatsAppCard";
 
-type StoreCtx = { store: Store | null; overview: StoreOverview | null; reload: () => Promise<void> };
-const Ctx = createContext<StoreCtx>({ store: null, overview: null, reload: async () => {} });
+// base: onde ficam as páginas da loja. preview: o admin está vendo o app de uma loja.
+type StoreCtx = { store: Store | null; overview: StoreOverview | null; reload: () => Promise<void>; base: string; preview: boolean };
+const Ctx = createContext<StoreCtx>({ store: null, overview: null, reload: async () => {}, base: "/app", preview: false });
 
-export function StoreDataProvider({ children }: { children: ReactNode }) {
-  const { storeId } = useAuth();
+export function StoreDataProvider({ children, storeId: forced, base = "/app" }: { children: ReactNode; storeId?: string; base?: string }) {
+  const { storeId: own } = useAuth();
+  const storeId = forced ?? own;
   const [store, setStore] = useState<Store | null>(null);
   const [overview, setOverview] = useState<StoreOverview | null>(null);
   const reload = useCallback(async () => {
@@ -25,14 +27,14 @@ export function StoreDataProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     void reload();
   }, [reload]);
-  return <Ctx.Provider value={{ store, overview, reload }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ store, overview, reload, base, preview: !!forced }}>{children}</Ctx.Provider>;
 }
 
 export const useStoreData = () => useContext(Ctx);
 
 export default function StoreHome() {
   const { t } = useT();
-  const { store, overview, reload } = useStoreData();
+  const { store, overview, reload, base } = useStoreData();
   const [pending, setPending] = useState<Conversation[]>([]);
 
   useEffect(() => {
@@ -68,7 +70,7 @@ export default function StoreHome() {
           {pending.length === 0 ? <p className="small">{t("noConversations")}</p> : (
             <div className="stackv">
               {pending.map((c) => (
-                <Link key={c.id} to={`/app/conversas?c=${c.id}`} className="panel item">
+                <Link key={c.id} to={`${base}/conversas?c=${c.id}`} className="panel item">
                   <b>{c.contacts?.name || c.contacts?.phone}</b>
                   <div className="small">{c.handoff_reason || c.summary}</div>
                 </Link>

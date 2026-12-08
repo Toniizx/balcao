@@ -60,7 +60,11 @@ No Supabase, em Authentication > URL Configuration, use o endereço do app como 
 
 ### Criar uma loja
 
-Painel > Lojas > Nova loja. O app mostra o e-mail e a senha temporária do dono para você mandar para ele.
+Painel > Lojas > Nova loja. O app mostra o e-mail e a senha temporária do dono para você mandar para ele. O dono pode trocar a senha em **Meu plano > Trocar senha**.
+
+Na página da loja, no quadro **Acesso da loja**:
+- **Abrir o app da loja** mostra o app do jeito que o dono vê, sem sair da sua conta de admin.
+- **Gerar senha nova** cria outra senha temporária para o dono (a antiga para de valer na hora). Use quando ele esquecer ou a senha se perder.
 
 ## Servidor do WhatsApp (`server`)
 

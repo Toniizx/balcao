@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { supabase, money, usd, num, day, errorText, MODELS, type Plan, type Store, type StoreOverview, type LedgerRow } from "../../lib";
 import { useT } from "../../i18n";
-import { Header, Loading, Meter, WaChip } from "../../ui";
+import { CopyButton, Header, Loading, Meter, WaChip } from "../../ui";
+import { FunctionsHttpError } from "@supabase/supabase-js";
 import { WhatsAppCard } from "../../WhatsAppCard";
 import { Ledger } from "../store/StorePlan";
 import { WhatsAppSettings } from "../store/StoreAI";
@@ -15,6 +16,8 @@ export default function StoreDetail() {
   const [plans, setPlans] = useState<Plan[]>([]);
   const [ledger, setLedger] = useState<LedgerRow[]>([]);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [creds, setCreds] = useState<{ owner_email: string; temp_password: string } | null>(null);
+  const [resetting, setResetting] = useState(false);
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -81,6 +84,28 @@ export default function StoreDetail() {
     await load();
   }
 
+  async function newPassword() {
+    if (!window.confirm(t("confirmNewPassword"))) return;
+    setResetting(true);
+    setMsg(null);
+    setCreds(null);
+    const { data, error } = await supabase.functions.invoke("admin-reset-password", { body: { store_id: store!.id } });
+    setResetting(false);
+    if (error) {
+      let code = "";
+      if (error instanceof FunctionsHttpError) {
+        try {
+          code = (await error.context.json()).error ?? "";
+        } catch {
+          // resposta sem JSON
+        }
+      }
+      setMsg({ ok: false, text: code === "owner_not_found" ? t("ownerNotFound") : code || errorText(error) });
+      return;
+    }
+    setCreds(data as { owner_email: string; temp_password: string });
+  }
+
   const total = store.credits_monthly + store.credits_extra;
   return (
     <>
@@ -99,6 +124,27 @@ export default function StoreDetail() {
           <div className="panel kpi"><div className="l">{t("renews")}</div><div className="v">{day(store.period_end, lang)}</div><div className="c">{ov.plan_name ?? t("noPlan")} {ov.price_cents != null && `· ${money(ov.price_cents, ov.currency, lang)}`}</div></div>
           <div className="panel kpi"><div className="l">{t("aiReplies")}</div><div className="v">{num(ov.replies_this_period, lang)}</div></div>
           <div className="panel kpi"><div className="l">{t("aiCost")}</div><div className="v">{usd(Number(ov.cost_usd_this_period), lang)}</div></div>
+        </div>
+
+        <div className="panel stackv">
+          <h2 style={{ margin: 0 }}>{t("storeAccess")}</h2>
+          <p className="small" style={{ margin: 0 }}>{t("storeAccessHint")}</p>
+          {creds && (
+            <>
+              <p className="ok" role="status">{t("newPasswordReady")}</p>
+              <div className="fields">
+                <div><div className="small">{t("email")}</div><div className="secret">{creds.owner_email}</div></div>
+                <div><div className="small">{t("tempPassword")}</div><div className="secret">{creds.temp_password}</div></div>
+              </div>
+              <div className="row">
+                <CopyButton text={`${t("email")}: ${creds.owner_email}\n${t("tempPassword")}: ${creds.temp_password}`} />
+              </div>
+            </>
+          )}
+          <div className="row">
+            <Link className="btn" to={`/admin/lojas/${store.id}/app`}>{t("viewAsStore")}</Link>
+            <button type="button" className="btn ghost" disabled={resetting} onClick={() => void newPassword()}>{t("newPasswordBtn")}</button>
+          </div>
         </div>
 
         <div className="grid2">

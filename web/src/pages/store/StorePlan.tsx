@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { supabase, money, num, when, MODULES, type LedgerRow, type Plan } from "../../lib";
+import { useEffect, useState, type FormEvent } from "react";
+import { supabase, money, num, when, errorText, MODULES, type LedgerRow, type Plan } from "../../lib";
 import { useT, type TKey } from "../../i18n";
 import { CreditsTicket, Header, Loading } from "../../ui";
 import { useStoreData } from "./StoreHome";
@@ -28,7 +28,7 @@ export function Ledger({ rows }: { rows: LedgerRow[] }) {
 
 export default function StorePlan() {
   const { t, lang } = useT();
-  const { store, overview } = useStoreData();
+  const { store, overview, preview } = useStoreData();
   const [plan, setPlan] = useState<Plan | null>(null);
   const [ledger, setLedger] = useState<LedgerRow[]>([]);
 
@@ -66,7 +66,53 @@ export default function StorePlan() {
           </div>
         </div>
         <div className="panel"><h2>{t("history")}</h2><Ledger rows={ledger} /></div>
+        {!preview && <ChangePassword />}
       </div>
     </>
+  );
+}
+
+// O dono troca a senha temporária por uma dele.
+function ChangePassword() {
+  const { t } = useT();
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const f = new FormData(form);
+    const password = String(f.get("p1"));
+    if (password !== String(f.get("p2"))) {
+      setMsg({ ok: false, text: t("passwordsDiffer") });
+      return;
+    }
+    setBusy(true);
+    setMsg(null);
+    const { error } = await supabase.auth.updateUser({ password });
+    setBusy(false);
+    if (error) {
+      setMsg({ ok: false, text: errorText(error) });
+      return;
+    }
+    form.reset();
+    setMsg({ ok: true, text: t("passwordChanged") });
+  }
+
+  return (
+    <form className="panel stackv" onSubmit={submit}>
+      <h2 style={{ margin: 0 }}>{t("changePassword")}</h2>
+      <div className="fields">
+        <label className="f" htmlFor="cp-1">{t("newPassword")}
+          <input id="cp-1" name="p1" type="password" autoComplete="new-password" minLength={8} required />
+          <small>{t("passwordHint")}</small>
+        </label>
+        <label className="f" htmlFor="cp-2">{t("repeatPassword")}
+          <input id="cp-2" name="p2" type="password" autoComplete="new-password" minLength={8} required />
+        </label>
+      </div>
+      {msg && <p className={msg.ok ? "ok" : "err"} role="status">{msg.text}</p>}
+      <div><button className="btn" disabled={busy}>{t("changePassword")}</button></div>
+    </form>
   );
 }
