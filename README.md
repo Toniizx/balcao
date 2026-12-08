@@ -43,13 +43,16 @@ Abra o endereço que aparecer (normalmente http://localhost:5173).
 
 ### O app na internet
 
-O app fica em **https://toniizx.github.io/balcao/**. A cada mudança na pasta `web` enviada para a branch `main`, o GitHub monta o site de novo e publica sozinho (arquivo `.github/workflows/site.yml`, aba **Actions** do repositório). Leva uns 2 minutos.
+- **Página de vendas:** https://toniizx.github.io/balcao/ (pasta `landing`, um arquivo só: `landing/index.html`).
+- **App (admin e lojas):** https://toniizx.github.io/balcao/app/ . Links antigos, como `/balcao/#/admin`, mandam sozinhos para o app.
+
+A cada mudança nas pastas `web` ou `landing` enviada para a branch `main`, o GitHub monta tudo de novo e publica sozinho (arquivo `.github/workflows/site.yml`, aba **Actions** do repositório). Leva uns 2 minutos.
 
 Na primeira vez, se o link não abrir: no GitHub, vá em **Settings > Pages**, em **Source** escolha **Deploy from a branch**, branch **gh-pages**, pasta **/ (root)**, e clique em **Save**.
 
-Para outra hospedagem (Vercel, Netlify, Cloudflare Pages): pasta raiz `web`, comando `npm run build`, pasta de saída `dist`.
+Quem preenche o formulário da página de vendas aparece no admin, em **Interessados**, com botão pra chamar no WhatsApp e o status (novo, conversando, fechou, perdido). O formulário grava direto no banco: visitantes só conseguem enviar, nunca ler, e o mesmo número repetido em menos de 1 hora é ignorado.
 
-No Supabase, em Authentication > URL Configuration, use o endereço do app como Site URL.
+Para outra hospedagem (Vercel, Netlify, Cloudflare Pages): monte o app com `npm run build` na pasta `web`, copie `landing/index.html` para a raiz do site e a pasta `web/dist` para `/app`.
 
 ### Primeiro acesso
 

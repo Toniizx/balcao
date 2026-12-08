@@ -1,11 +1,12 @@
-# Publica o app (pasta web) no GitHub Pages a cada mudança na branch main.
-# Endereço: https://toniizx.github.io/balcao/
+# Publica no GitHub Pages a cada mudança na branch main:
+#   página de vendas (pasta landing) em https://toniizx.github.io/balcao/
+#   app (pasta web) em https://toniizx.github.io/balcao/app/
 name: Site
 
 on:
   push:
     branches: [main]
-    paths: ["web/**", ".github/workflows/site.yml"]
+    paths: ["web/**", "landing/**", ".github/workflows/site.yml"]
   workflow_dispatch:
 
 permissions:
@@ -29,8 +30,13 @@ jobs:
         working-directory: web
       - run: npm run build
         working-directory: web
+      - name: Junta a página de vendas e o app
+        run: |
+          mkdir _site
+          cp -r landing/. _site/
+          cp -r web/dist _site/app
       - name: Envia para a branch gh-pages
-        working-directory: web/dist
+        working-directory: _site
         env:
           TOKEN: ${{ github.token }}
         run: |

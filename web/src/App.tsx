@@ -7,6 +7,7 @@ import Dashboard, { StoresList } from "./pages/admin/Dashboard";
 import NewStore from "./pages/admin/NewStore";
 import StoreDetail from "./pages/admin/StoreDetail";
 import Plans from "./pages/admin/Plans";
+import Leads from "./pages/admin/Leads";
 import StoreHome, { StoreDataProvider, useStoreData } from "./pages/store/StoreHome";
 import StoreConversations from "./pages/store/StoreConversations";
 import StoreAI from "./pages/store/StoreAI";
@@ -30,6 +31,7 @@ function AdminArea() {
     <Shell title={t("appName")} subtitle="Admin" links={[
       { to: "/admin", label: t("dashboard"), icon: "grid", end: true },
       { to: "/admin/lojas", label: t("stores"), icon: "store" },
+      { to: "/admin/interessados", label: t("leads"), icon: "inbox" },
       { to: "/admin/planos", label: t("plans"), icon: "layers" },
     ]}>
       <Outlet />
@@ -95,6 +97,7 @@ export default function App() {
               <Route path="lojas/nova" element={<NewStore />} />
               <Route path="lojas/:id" element={<StoreDetail />} />
               <Route path="planos" element={<Plans />} />
+              <Route path="interessados" element={<Leads />} />
             </Route>
             <Route path="/admin/lojas/:id/app" element={<AdminStoreView />}>
               <Route index element={<StoreHome />} />
