@@ -33,6 +33,7 @@ export class StoreSession {
   private opened = false;
   private auth: Awaited<ReturnType<typeof useDatabaseAuthState>> | null = null;
   private retryTimer: NodeJS.Timeout | null = null;
+  private inbox: Promise<void> = Promise.resolve();
   // Ids das mensagens que o próprio servidor enviou (para não confundir com o dono digitando no celular).
   private sentIds = new Set<string>();
   // Última mensagem do cliente por conversa, para marcar como lida quando a IA responde.
@@ -92,7 +93,10 @@ export class StoreSession {
     sock.ev.on("messages.upsert", ({ messages, type }) => {
       if (type !== "notify") return;
       for (const msg of messages) {
-        this.handlers.onMessage(this, msg).catch((err) => this.log.error({ err }, "erro ao tratar mensagem"));
+        // Uma de cada vez por loja: duas mensagens seguidas de um cliente novo não abrem duas conversas.
+        this.inbox = this.inbox
+          .then(() => this.handlers.onMessage(this, msg))
+          .catch((err) => this.log.error({ err }, "erro ao tratar mensagem"));
       }
     });
 
