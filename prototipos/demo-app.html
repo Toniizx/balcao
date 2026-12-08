@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Balcão painel demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a shipped app a shop owner opens every morning
+   IDEA the shop counter: everything that came in, sorted by what needs the owner
+   PICTURE the 14-day chart of conversations (IA vs equipe) and the live inbox / AI chat
+   COLOUR pale pink ground, ink, teal for the app and the IA, claret for what needs attention
+   TYPE Libre Franklin 800 + Libre Franklin
+   LAYOUT laptop: teal sidebar + content grid; phone: content, bottom tab bar */
+:root{color-scheme:light dark;--bg:light-dark(#ffe3dc,#1c1512);--panel:light-dark(#fff6f2,#271d19);--ink:light-dark(#1a1817,#f6ebe6);--mute:light-dark(#6e5a54,#bba49c);--line:light-dark(#f3cfc5,#3a2c27);--line2:light-dark(#e2b3a6,#56423b);--teal:light-dark(#0d7680,#0f7c86);--tealt:light-dark(#0a5f67,#5cc6cf);--claret:light-dark(#990f3d,#c2185b);--clart:light-dark(#990f3d,#ff7aa2);--chip:light-dark(#fbe1d9,#33261f);--side:light-dark(#0d7680,#0e3f45);--navon:light-dark(#fff,#1c1512);--navink:light-dark(#0a5f67,#7fd3da)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+button,input,textarea,select{font-family:inherit;font-size:16px;color:inherit}
+:focus-visible{outline:3px solid var(--claret);outline-offset:2px}
+.app{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100%}
+.side{background:var(--side);color:#fff;padding:20px 14px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:6px}
+.brand{font-weight:800;font-size:26px;letter-spacing:-.02em;padding:0 10px 10px}
+.store{background:rgba(255,255,255,.12);border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:14px;line-height:1.35}
+.store b{display:block;font-size:16px}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav a{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border-radius:10px;color:#fff;text-decoration:none;font-weight:600;font-size:15px}
+.nav a:hover{background:rgba(255,255,255,.1)}
+.nav a[aria-current]{background:var(--navon);color:var(--navink)}
+.nav a .tag{margin-left:auto;font-size:13px;font-weight:500;opacity:.75}
+.side .foot{margin-top:auto;font-size:13px;opacity:.8;padding:0 10px}
+main{padding:24px max(3vw,16px) 48px;max-width:1240px;width:100%}
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px 24px;margin-bottom:20px}
+.top .who{font-size:14px;color:var(--mute);font-weight:600}
+h1{font-size:clamp(28px,3.4vw,42px);line-height:1.06;letter-spacing:-.02em;font-weight:800;margin:4px 0 6px;text-wrap:balance;max-width:22ch}
+.lede{margin:0;color:var(--mute);max-width:60ch}
+h2{font-size:18px;margin:0 0 12px;font-weight:700;letter-spacing:-.01em}
+.btn{min-height:44px;padding:0 18px;border-radius:999px;border:0;background:var(--claret);color:#fff;font-weight:600;font-size:15px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.btn:hover{filter:brightness(1.08)}
+.btn.teal{background:var(--teal)}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line2)}
+.btn.sm{min-height:36px;padding:0 14px;font-size:14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+.stackv{display:grid;gap:12px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:12px}
+.kpi .l{font-size:14px;color:var(--mute);font-weight:600}
+.kpi .v{font-size:clamp(30px,3.2vw,40px);font-weight:800;letter-spacing:-.02em;line-height:1.1;white-space:nowrap}
+.kpi .c{font-size:14px;color:var(--tealt);font-weight:600}
+.grid2{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:12px;align-items:start}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mute);margin:-4px 0 8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.cols{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:6px;height:230px;align-items:end;border-bottom:1.5px solid var(--line2)}
+.col{height:100%;display:flex;flex-direction:column;justify-content:flex-end}
+.col b{font-size:13px;text-align:center;font-weight:600;color:var(--mute);height:20px;font-variant-numeric:tabular-nums}
+.stk{display:flex;flex-direction:column;border-radius:5px 5px 0 0;overflow:hidden}
+.stk i{display:block;background:var(--teal)}
+.stk i.e{background:var(--claret)}
+.col.old .stk{opacity:.45}
+.col.now b{color:var(--ink)}
+.days{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:6px;font-size:13px;color:var(--mute);text-align:center;margin-top:6px}
+.weeks{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:14px;margin-top:8px}
+.weeks span{border-top:2px solid var(--line2);padding-top:4px;color:var(--mute)}
+.weeks span+span{border-color:var(--teal);color:var(--ink);font-weight:600}
+.todo{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.todo button{width:100%;text-align:left;display:flex;gap:10px;align-items:flex-start;background:transparent;border:1px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;line-height:1.35}
+.todo button:hover{border-color:var(--line2)}
+.dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--claret);margin-top:5px}
+.dot.t{background:var(--teal)}
+.todo small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
+.mods{display:grid;grid-template-columns:repeat(auto-fit,minmax(10.5em,1fr));gap:12px}
+.mod{display:flex;flex-direction:column;gap:6px}
+.mod p{margin:0;color:var(--mute);font-size:14px;flex:1}
+.mod .row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--chip);white-space:nowrap}
+.chip.hot{background:color-mix(in srgb,var(--claret) 16%,transparent);color:var(--clart)}
+.chip.ok{background:color-mix(in srgb,var(--teal) 16%,transparent);color:var(--tealt)}
+.lock{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;background:var(--claret);color:#fff;border-radius:14px;padding:14px 18px;margin-bottom:12px}
+.lock .btn{background:#fff;color:#990f3d}
+.inbox{display:grid;grid-template-columns:minmax(0,330px) minmax(0,1fr);gap:12px;align-items:start}
+.clist{padding:6px}
+.clist button{width:100%;text-align:left;background:transparent;border:0;border-radius:12px;padding:12px;cursor:pointer;display:grid;gap:3px}
+.clist button[aria-current]{background:var(--chip)}
+.clist .h{display:flex;justify-content:space-between;gap:8px;font-weight:700}
+.clist .h span{font-weight:500;font-size:13px;color:var(--mute);white-space:nowrap}
+.clist .chip{justify-self:start}
+.clist .p{font-size:14px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.thead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding-bottom:12px}
+.thead b{font-size:18px}
+.sum{background:color-mix(in srgb,var(--teal) 11%,var(--panel));border-radius:12px;padding:10px 12px;font-size:14px;margin-top:12px}
+.sum b{color:var(--tealt)}
+.msgs{display:flex;flex-direction:column;gap:8px;padding:14px 0;max-height:400px;overflow:auto}
+.m{max-width:82%;padding:9px 13px;border-radius:16px;font-size:15px;line-height:1.4}
+.m small{display:block;font-size:13px;font-weight:700;opacity:.85;margin-bottom:2px}
+.m.c{background:var(--chip);align-self:flex-start;border-bottom-left-radius:4px}
+.m.ia{background:var(--teal);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+.m.eu{background:var(--ink);color:var(--bg);align-self:flex-end;border-bottom-right-radius:4px}
+.m.sys{align-self:center;background:transparent;color:var(--mute);font-size:13px;padding:2px}
+.compose{display:flex;gap:8px;flex-wrap:wrap}
+.compose input{flex:1 1 12em}
+input,textarea,select{background:var(--bg);border:1.5px solid var(--line2);border-radius:12px;padding:10px 12px;min-height:44px;width:100%}
+.compose input{width:auto}
+textarea{resize:vertical;line-height:1.45}
+label.f{display:grid;gap:6px;font-weight:600;font-size:14px}
+.switch{display:flex;align-items:center;gap:12px;font-weight:600;cursor:pointer;background:transparent;border:0;padding:0;min-height:44px}
+.switch i{width:46px;height:28px;border-radius:99px;background:var(--line2);position:relative;flex:none}
+.switch i::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .2s}
+.switch[aria-pressed=true] i{background:var(--teal)}
+.switch[aria-pressed=true] i::after{left:21px}
+.tw{overflow-x:auto}
+.tbl{width:100%;border-collapse:collapse;font-size:15px}
+.tbl th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;border-bottom:1.5px solid var(--line2);padding:8px}
+.tbl td{padding:11px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.nw{white-space:nowrap}
+.big{font-size:clamp(52px,7vw,76px);font-weight:800;letter-spacing:-.03em;line-height:1}
+.stars{color:var(--claret);letter-spacing:2px;font-size:18px}
+.dist{display:grid;gap:6px;margin-top:14px}
+.dist div{display:grid;grid-template-columns:3.2em minmax(0,1fr) 3em;gap:10px;align-items:center;font-size:14px}
+.dist span.bar{height:12px;background:var(--chip);border-radius:6px;overflow:hidden}
+.dist span.bar i{display:block;height:100%;background:var(--teal)}
+.dist .n{text-align:right;font-variant-numeric:tabular-nums}
+.steps{margin:0;padding:0;list-style:none;display:grid;gap:12px}
+.steps li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:start;font-size:15px}
+.steps b.k{width:34px;height:34px;border-radius:50%;background:var(--teal);color:#fff;display:grid;place-items:center;font-size:15px}
+.rev{border-top:1px solid var(--line);padding:14px 0;display:grid;gap:6px}
+.rev:first-of-type{border-top:0}
+.rev .h{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.rev p{margin:0}
+.reply{border-left:3px solid var(--teal);padding-left:12px;color:var(--mute);font-size:15px}
+.segs{display:grid;gap:8px}
+.segs button{display:flex;justify-content:space-between;gap:12px;align-items:center;text-align:left;background:transparent;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;min-height:48px}
+.segs button[aria-pressed=true]{border-color:var(--teal);background:color-mix(in srgb,var(--teal) 9%,transparent)}
+.segs b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.browser{border:1px solid var(--line2);border-radius:14px;overflow:hidden;background:#fffaf6;color:#2a211d}
+.bar{display:flex;align-items:center;gap:6px;padding:10px 12px;background:#f1e4da}
+.bar span{width:10px;height:10px;border-radius:50%;background:#d9c2b3}
+.bar em{font-style:normal;font-size:13px;background:#fff;border-radius:99px;padding:2px 12px;margin-left:10px;color:#6e5a54}
+.ws{position:relative;padding-bottom:70px}
+.wnav{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding:14px 20px;font-size:14px;color:#6e5a54}
+.wnav b{font-size:18px;color:#c4532d;margin-right:auto;letter-spacing:-.01em}
+.whero{margin:0 20px;border-radius:12px;background:linear-gradient(120deg,#f6d9c8,#f3e7dc);padding:26px 22px}
+.whero h3{margin:0;font-size:clamp(24px,3vw,34px);line-height:1.05;color:#7a2e17;letter-spacing:-.02em}
+.whero p{margin:6px 0 14px;max-width:34ch;font-size:15px}
+.wbtn{display:inline-block;background:#c4532d;color:#fff;border-radius:99px;padding:8px 16px;font-weight:600;font-size:14px}
+.wprod{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:14px 20px}
+.wprod div{background:#fff;border-radius:10px;padding:8px 8px 10px;font-size:13px;line-height:1.3;box-shadow:0 1px 0 #ead8cc}
+.wprod svg{width:100%;height:auto;background:#f6eee8;border-radius:8px;display:block;margin-bottom:6px}
+.wchat{position:absolute;right:16px;bottom:16px;display:flex;align-items:center;gap:8px}
+.wchat span{background:#fff;border-radius:14px 14px 4px 14px;padding:8px 12px;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.wchat i{font-style:normal;width:44px;height:44px;border-radius:50%;background:#0d7680;color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px}
+.prow{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding:12px 0}
+.prow:first-of-type{border-top:0}
+.prow p{margin:0;font-size:14px;color:var(--mute)}
+.price{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(420px,100%);background:var(--panel);border-left:1px solid var(--line2);z-index:20;display:flex;flex-direction:column;transform:translateX(100%);visibility:hidden;transition:transform .25s,visibility .25s;box-shadow:-8px 0 30px rgba(0,0,0,.12)}
+.drawer.open{transform:none;visibility:visible}
+.dh{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;gap:12px;justify-content:space-between;align-items:flex-start}
+.dh p{margin:2px 0 0;font-size:13px;color:var(--mute)}
+.x{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line2);background:transparent;cursor:pointer;font-size:22px;line-height:1;flex:none}
+#bmsgs{flex:1;max-height:none;padding:14px 18px}
+#bmsgs .m.ia{align-self:flex-start;border-radius:16px 16px 16px 4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 18px 10px}
+.chips button{border:1.5px solid var(--line2);background:transparent;border-radius:99px;padding:6px 12px;font-size:14px;cursor:pointer;min-height:36px}
+#fbot{padding:12px 18px 18px;border-top:1px solid var(--line)}
+#btopics{padding:0 18px 10px;font-size:13px;color:var(--mute)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:99px;padding:10px 10px 10px 18px;display:none;align-items:center;gap:12px;z-index:30;font-size:15px;max-width:calc(100% - 32px)}
+.toast.on{display:flex}
+.toast button{background:transparent;border:1.5px solid currentColor;color:inherit;border-radius:99px;min-height:34px;padding:0 12px;cursor:pointer;font-size:14px}
+@media(max-width:1000px){.grid2,.inbox{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){
+.app{grid-template-columns:minmax(0,1fr)}
+.side{position:fixed;top:auto;bottom:0;left:0;right:0;height:auto;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));z-index:10;flex-direction:row}
+.brand,.store,.side .foot,.nav a .tag{display:none}
+.nav{flex-direction:row;overflow-x:auto;width:100%;gap:2px}
+.nav a{flex:1 0 auto;flex-direction:column;justify-content:center;gap:2px;font-size:13px;padding:4px 10px;min-height:56px}
+main{padding-bottom:110px}
+.toast{bottom:90px}
+}
+@media(max-width:600px){
+.cols b{visibility:hidden}.cols .col.now b{visibility:visible}
+.days span:nth-child(even){visibility:hidden}
+.cols,.days{gap:3px}
+.wprod div:nth-child(3){display:none}.wprod{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tbl{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);font-size:13px;text-align:left}
+}
+@media(prefers-reduced-motion:reduce){.drawer,.switch i::after{transition:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="app">
+  <nav class="side" aria-label="Menu">
+    <div class="brand">Balcão</div>
+    <div class="store"><b>Aurora Moda</b>Loja de roupas · São Paulo</div>
+    <div class="nav" id="nav"></div>
+    <div class="foot">Dados de exemplo de uma loja fictícia.</div>
+  </nav>
+  <main>
+    <header class="top">
+      <div>
+        <div class="who">Aurora Moda · dados de exemplo</div>
+        <h1 id="ttl">Carregando…</h1>
+        <p class="lede" id="lede"></p>
+      </div>
+      <button class="btn teal" data-a="bot">Testar o atendente IA</button>
+    </header>
+    <div id="view"></div>
+  </main>
+</div>
+
+<aside class="drawer" id="drawer" aria-label="Teste do atendente IA">
+  <div class="dh"><div><h2 style="margin:0">Atendente IA da Aurora Moda</h2><p>Simulação: pergunte como se fosse um cliente.</p></div><button class="x" data-a="close" aria-label="Fechar">×</button></div>
+  <div class="msgs" id="bmsgs"></div>
+  <div id="btopics"></div>
+  <div class="chips" id="bchips"></div>
+  <form id="fbot" class="compose"><input id="bq" placeholder="Escreva uma pergunta…" autocomplete="off" aria-label="Pergunta"><button class="btn teal">Enviar</button></form>
+</aside>
+<div class="toast" id="toast" role="status" aria-live="polite"><span id="tmsg"></span></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
+const P={home:'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z',chat:'M4 5h16v11H9l-5 4z',phone:'M5 4h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 6a2 2 0 0 1 2-2z',star:'M12 3l2.8 5.8 6.2.9-4.5 4.4 1 6.2L12 17.4 6.5 20.3l1-6.2L3 9.7l6.2-.9z',back:'M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7',globe:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18',card:'M3 6h18v12H3zM3 10h18'};
+const ic=k=>`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[k]}"/></svg>`;
+
+const MODS={
+ site:{n:'Site com IA',p:397,d:'Site profissional da loja, com chat de IA que responde e capta contatos.'},
+ atendente:{n:'Atendente IA no WhatsApp',p:297,d:'Responde clientes 24h no WhatsApp e no site e manda um resumo para você.'},
+ avaliacoes:{n:'Avaliações automáticas',p:197,d:'Depois da compra, pede avaliação no Google e avisa você de nota baixa.'},
+ chamadas:{n:'Chamada perdida → WhatsApp',p:197,d:'Ninguém atendeu? O cliente recebe uma mensagem no WhatsApp em segundos.'},
+ reativacao:{n:'Reativação de clientes',p:347,d:'Campanhas para quem não compra há meses, só para quem aceitou receber.'}
+};
+const NAV=[['inicio','Início','home',null],['conversas','Conversas','chat','atendente'],['chamadas','Chamadas','phone','chamadas'],['avaliacoes','Avaliações','star','avaliacoes'],['reativacao','Reativação','back','reativacao'],['site','Site','globe','site'],['plano','Meu plano','card',null]];
+
+const DAYS=[[9,2],[11,1],[8,3],[12,2],[14,2],[16,3],[6,1],[10,2],[12,1],[9,2],[13,2],[15,1],[18,3],[7,1]];
+const CONVS=[
+ {n:'Juliana Reis',ch:'WhatsApp',t:'09:42',st:'quente',a:'quer separar o vestido midi para retirar sábado',sum:'Quer o vestido midi floral terracota no M para usar no fim de semana. Pediu para separar e retirar na loja. Intenção de compra alta.',m:[['c','Bom dia! Tem o vestido midi floral no M?'],['ia','Bom dia, Juliana! Temos sim, no M nas cores azul e terracota. Quer que eu mande as fotos?'],['c','Quero o terracota. Dá pra separar e eu busco sábado?'],['ia','Dá sim! Vou avisar a equipe para separar e confirmar com você ainda hoje.']]},
+ {n:'Patrícia Lima',ch:'WhatsApp',t:'Ontem',st:'equipe',a:'pediu orçamento de 12 camisetas',sum:'Ligou e ninguém atendeu. Recebeu a mensagem automática e pediu orçamento de 12 camisetas iguais para a equipe de uma clínica.',m:[['sys','Chamada perdida às 16:05 · mensagem automática enviada'],['ia','Oi! Aqui é da Aurora Moda. Vimos sua ligação e não conseguimos atender agora. Como podemos te ajudar?'],['c','Oi! Queria um orçamento de 12 camisetas iguais pra equipe da clínica'],['ia','Que legal! Vou passar para a equipe montar o orçamento com cores e tamanhos. Em breve alguém responde por aqui.']]},
+ {n:'Visitante do site',ch:'Site',t:'09:15',st:'resolvida',sum:'Perguntou sobre entrega em Campinas. A IA informou prazo e frete.',m:[['c','Vocês entregam em Campinas?'],['ia','Entregamos sim! Para Campinas o prazo é de 2 a 3 dias úteis, com frete grátis acima de R$ 299.'],['c','Ótimo, obrigada']]},
+ {n:'Marcos Teixeira',ch:'WhatsApp',t:'Ontem',st:'resolvida',sum:'Quer trocar uma calça por um tamanho maior. A IA explicou a troca (30 dias, com etiqueta) e a visita ficou para amanhã.',m:[['c','Oi, comprei uma calça semana passada e ficou pequena. Consigo trocar?'],['ia','Consegue sim, Marcos! A troca vale por 30 dias com etiqueta e nota. É só trazer na loja, de segunda a sábado.'],['c','Beleza, passo aí amanhã']]},
+ {n:'Visitante do site',ch:'Site',t:'Sex',st:'resolvida',sum:'Perguntou o horário de sábado.',m:[['c','Que horas abre sábado?'],['ia','Sábado abrimos das 9h às 17h. De segunda a sexta, das 9h às 19h.']]}
+];
+const ST={quente:['Lead quente','hot'],equipe:['Aguardando você','hot'],resolvida:['Resolvida pela IA','ok'],assumida:['Com você','']};
+const CALLS=[['Hoje 10:12','(11) 95555-0142','respondeu'],['Hoje 08:57','(11) 95555-0198','agendou'],['Ontem 16:05','(11) 95555-0117','respondeu'],['Ontem 13:40','(19) 95555-0163','sem'],['Ontem 11:22','(11) 95555-0120','comprou'],['Qua 17:48','(11) 95555-0184','respondeu'],['Qua 15:03','(11) 95555-0109','agendou'],['Ter 18:30','(11) 95555-0151','sem'],['Ter 10:16','(11) 95555-0176','respondeu'],['Seg 14:55','(11) 95555-0133','comprou'],['Seg 09:31','(11) 95555-0190','respondeu']];
+const RES={respondeu:['Respondeu','ok'],agendou:['Marcou visita','ok'],comprou:['Comprou','ok'],sem:['Sem resposta','hot']};
+const DIST={5:212,4:31,3:6,2:3,1:2};
+const REVS=[
+ {n:'Camila Oliveira',s:2,t:'Ontem',x:'Pedi troca de tamanho e demoraram uma semana pra me responder.',r:null},
+ {n:'Fernanda Souza',s:5,t:'Ontem',x:'Atendimento ótimo! Tirei dúvida pelo WhatsApp de noite e retirei o vestido no outro dia.',r:'Agradecemos demais, Fernanda! Esperamos você de novo.'},
+ {n:'Rafael Martins',s:5,t:'Qui',x:'Loja organizada e preço justo. Comprei presente e embrulharam na hora.',r:null},
+ {n:'Ana Paula Costa',s:4,t:'Ter',x:'Roupas lindas, só achei o provador apertado.',r:'Agradecemos, Ana! Já estamos montando um provador maior.'}
+];
+const SEGS=[['Sem comprar há 60 a 120 dias',214],['Sem comprar há mais de 120 dias',388],['Compraram na Black Friday 2025',156],['Aniversariantes de dezembro',41]];
+const CAMPS=[{n:'Coleção verão',seg:'60 a 120 dias',e:180,r:41,v:12,st:'Concluída'},{n:'Aniversariantes de novembro',seg:'Aniversariantes',e:38,r:15,v:6,st:'Concluída'}];
+const FAQ=[
+ [/hor[aá]rio|abre|fecha|que horas|domingo|s[aá]bado/i,'Abrimos de segunda a sexta das 9h às 19h e sábado das 9h às 17h. Domingo a loja fecha, mas eu respondo por aqui!','horário'],
+ [/troca|devol/i,'A troca é feita em até 30 dias, com etiqueta e nota fiscal, na loja ou pelo correio. Quer o passo a passo?','troca'],
+ [/entreg|frete|envi|correio|campinas/i,'Entregamos para todo o Brasil. Na Grande São Paulo chega em 1 a 2 dias úteis, com frete grátis acima de R$ 299.','entrega'],
+ [/tamanho|veste|medida|\bpp\b|\bgg\b/i,'Temos do PP ao GG, e algumas peças vão até o G3. Me diga sua altura e o que costuma vestir que eu ajudo a escolher.','tamanho'],
+ [/pix|cart[aã]o|parcel|pagamento|pagar|boleto/i,'Aceitamos Pix com 5% de desconto, cartão em até 6x sem juros e débito.','pagamento'],
+ [/endere|onde fica|localiza|loja f[ií]sica/i,'A loja fica na Rua das Flores, 120, Centro (endereço de exemplo), com estacionamento conveniado na rua de trás.','endereço'],
+ [/pre[cç]o|valor|quanto|promo|desconto/i,'Os vestidos começam em R$ 129 e esta semana a coleção de inverno está com 20% de desconto. Quer ver fotos?','preço'],
+ [/^(oi|ol[aá]|bom dia|boa tarde|boa noite)/i,'Oi! Sou a assistente virtual da Aurora Moda. Posso ajudar com horário, tamanhos, trocas, entrega ou pagamento.',null]
+];
+const S={active:new Set(['site','atendente','avaliacoes']),cur:0,on:true,tmpl:'Oi! Aqui é da Aurora Moda. Vimos sua ligação e não conseguimos atender agora. Como podemos te ajudar?',delay:'2 horas',seg:0,msg:'Oi, {nome}! Faz tempo que você não aparece na Aurora Moda. Chegou a coleção de verão e separamos 15% de desconto pra você até domingo. Quer ver as novidades?',edit:null,changes:['Trocar a foto da página inicial pela coleção de verão'],bot:[['ia','Oi! Sou a assistente virtual da Aurora Moda. Como posso ajudar?']],topics:[],handoff:0,typing:false,view:'inicio'};
+
+const sum=a=>a.reduce((x,y)=>x+y,0);
+const week=k=>DAYS.slice(k,k+7).reduce((a,[i,e])=>[a[0]+i,a[1]+e],[0,0]);
+const total=()=>[...S.active].reduce((t,k)=>t+MODS[k].p,0);
+const revTotal=sum(Object.values(DIST)), avg=Object.entries(DIST).reduce((t,[s,n])=>t+s*n,0)/revTotal;
+const avgTxt=avg.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1});
+const stars=n=>'★'.repeat(n)+'☆'.repeat(5-n);
+const chip=([t,c])=>`<span class="chip ${c}">${esc(t)}</span>`;
+const lock=k=>S.active.has(k)?'':`<div class="lock"><span><b>${esc(MODS[k].n)}</b> ainda não está no seu plano. Esta é uma prévia.</span><button class="btn sm" data-a="add" data-v="${k}">Ativar por ${brl(MODS[k].p)}/mês</button></div>`;
+
+function todos(){
+ const t=[];
+ CONVS.forEach((c,i)=>{if(c.st==='quente'||c.st==='equipe')t.push([`${c.n} ${c.a}`,`${c.ch} · ${c.t}`,'conversas',i,c.st==='quente'])});
+ REVS.forEach(r=>{if(r.s<=3&&!r.r)t.push([`${r.n} deu ${r.s} estrelas e espera resposta`,'Avaliação no Google · '+r.t,'avaliacoes',null,false])});
+ if(S.active.has('chamadas')){const n=CALLS.filter(c=>c[2]==='sem').length;if(n)t.push([`${n} chamadas perdidas sem resposta`,'Vale ligar de volta','chamadas',null,false])}
+ return t;
+}
+
+const V={};
+V.inicio=()=>{
+ const [ia,eq]=week(7),[pi,pe]=week(0),tot=ia+eq,prev=pi+pe,pct=Math.round(ia/tot*100),ch=Math.round((tot/prev-1)*100);
+ const max=Math.max(...DAYS.map(d=>d[0]+d[1])),now=new Date();
+ const rec=CALLS.filter(c=>c[2]!=='sem').length;
+ const td=todos();
+ return {t:`A IA resolveu ${pct}% das conversas desta semana sozinha`,l:`Foram ${tot} conversas no WhatsApp e no site. Só ${eq} precisaram de alguém da loja.`,h:`
+ <div class="stackv">
+ <div class="kpis">
+  <div class="panel kpi"><div class="l">Conversas na semana</div><div class="v">${tot}</div><div class="c">${ch>=0?'+':''}${ch}% vs semana passada</div></div>
+  <div class="panel kpi"><div class="l">Contatos novos</div><div class="v">37</div><div class="c">+9 vs semana passada</div></div>
+  <div class="panel kpi"><div class="l">Chamadas recuperadas</div>${S.active.has('chamadas')?`<div class="v">${rec} de ${CALLS.length}</div><div class="c">viraram conversa no WhatsApp</div>`:`<div class="v">—</div><div class="c"><a href="#chamadas" style="color:inherit">Ative para ver quantas você perde</a></div>`}</div>
+  <div class="panel kpi"><div class="l">Nota no Google</div><div class="v">${avgTxt} <span class="stars" aria-hidden="true">★</span></div><div class="c">${revTotal} avaliações, +14 no mês</div></div>
+ </div>
+ <div class="grid2">
+  <div class="panel"><h2>Conversas por dia, últimas duas semanas</h2>
+   <div class="legend"><span><i style="background:var(--teal)"></i>Resolvidas pela IA</span><span><i style="background:var(--claret)"></i>Passadas para a equipe</span></div>
+   <div class="cols">${DAYS.map(([i,e],k)=>`<div class="col${k<7?' old':''}${k===13?' now':''}" title="${i} pela IA, ${e} pela equipe"><b>${i+e}</b><div class="stk" style="height:calc((100% - 20px)*${((i+e)/max).toFixed(3)})"><i class="e" style="flex:${e}"></i><i style="flex:${i}"></i></div></div>`).join('')}</div>
+   <div class="days">${DAYS.map((_,k)=>{const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-13+k);return `<span>${k===13?'Hoje':d.getDate()}</span>`}).join('')}</div>
+   <div class="weeks"><span>Semana passada · ${prev}</span><span>Esta semana · ${tot}</span></div>
+  </div>
+  <div class="panel"><h2>Precisa de você (${td.length})</h2>
+   ${td.length?`<ul class="todo">${td.map(([a,b,go,i,hot])=>`<li><button data-a="go" data-v="${go}"${i!=null?` data-c="${i}"`:''}><span class="dot${hot?'':' t'}"></span><span><b>${esc(a)}</b><small>${esc(b)}</small></span></button></li>`).join('')}</ul>`:'<p class="lede">Tudo em dia. A IA está cuidando do resto.</p>'}
+  </div>
+ </div>
+ <div><h2 style="margin-top:8px">Seus sistemas</h2><div class="mods">${Object.entries(MODS).map(([k,m])=>`<div class="panel mod"><b>${esc(m.n)}</b><p>${esc(m.d)}</p><div class="row">${S.active.has(k)?chip(['Ativo','ok'])+`<span class="price">${brl(m.p)}/mês</span>`:`<span class="price">${brl(m.p)}/mês</span><button class="btn sm" data-a="add" data-v="${k}">Ativar</button>`}</div></div>`).join('')}</div></div>
+ </div>`};
+};
+V.conversas=()=>{
+ const c=CONVS[S.cur],w=CONVS.filter(x=>x.st==='quente'||x.st==='equipe').length;
+ return {t:w?`${w} ${w>1?'conversas esperam':'conversa espera'} por você`:'Nenhuma conversa esperando',l:'A IA responde na hora, de dia e de noite. Quando o cliente quer comprar ou pede algo fora do roteiro, ela passa para você com um resumo.',h:`${lock('atendente')}
+ <div class="inbox">
+  <div class="panel clist">${CONVS.map((x,i)=>`<button data-a="conv" data-v="${i}"${i===S.cur?' aria-current="true"':''}><span class="h">${esc(x.n)}<span>${esc(x.ch)} · ${esc(x.t)}</span></span><span class="p">${esc(x.m[x.m.length-1][1])}</span>${chip(ST[x.st])}</button>`).join('')}</div>
+  <div class="panel" id="thread">
+   <div class="thead"><div><b>${esc(c.n)}</b><div class="lede" style="font-size:14px">${esc(c.ch)} · ${esc(c.t)}</div></div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${chip(ST[c.st])}<button class="btn sm ${c.st==='assumida'?'ghost':''}" data-a="take">${c.st==='assumida'?'Devolver para a IA':'Assumir conversa'}</button></div></div>
+   <div class="sum"><b>Resumo da IA:</b> ${esc(c.sum)}</div>
+   <div class="msgs">${c.m.map(([w,t])=>`<div class="m ${w}">${w==='ia'?'<small>IA</small>':w==='eu'?'<small>Você</small>':''}${esc(t)}</div>`).join('')}</div>
+   <form id="fthread" class="compose"><input id="tq" placeholder="Responder como a loja…" autocomplete="off" aria-label="Mensagem"><button class="btn">Enviar</button></form>
+  </div>
+ </div>`};
+};
+V.chamadas=()=>{
+ const rec=CALLS.filter(c=>c[2]!=='sem').length;
+ return {t:`${rec} de ${CALLS.length} chamadas perdidas viraram conversa`,l:'Quando o telefone da loja toca e ninguém atende, o cliente recebe esta mensagem no WhatsApp em segundos, antes de ligar para o concorrente.',h:`${lock('chamadas')}
+ <div class="grid2">
+  <div class="panel"><h2>Chamadas desta semana</h2><div class="tw"><table class="tbl stack"><thead><tr><th>Quando</th><th>Número</th><th>Resultado</th></tr></thead><tbody>${CALLS.map(([q,n,r])=>`<tr><td class="nw">${q}</td><td class="nw">${n}</td><td>${chip(RES[r])}</td></tr>`).join('')}</tbody></table></div></div>
+  <div class="panel stackv"><h2 style="margin:0">Mensagem automática</h2>
+   <button class="switch" data-a="sw" aria-pressed="${S.on}"><i></i>${S.on?'Ligada':'Desligada'}</button>
+   <label class="f" for="tmpl">Texto enviado no WhatsApp<textarea id="tmpl" rows="4">${esc(S.tmpl)}</textarea></label>
+   <div><div class="lede" style="font-size:13px;margin-bottom:6px">Como o cliente vê:</div><div class="msgs" style="padding:0"><div class="m ia" id="tprev" style="align-self:flex-start">${esc(S.tmpl)}</div></div></div>
+  </div>
+ </div>`};
+};
+V.avaliacoes=()=>({t:`Sua nota no Google é ${avgTxt}`,l:'Todo cliente recebe o pedido de avaliação. Quando chega uma nota baixa, você é avisado na hora para resolver e responder.',h:`${lock('avaliacoes')}
+ <div class="grid2">
+  <div class="panel"><h2>Avaliações recentes</h2>${REVS.map((r,i)=>`<div class="rev"><div class="h"><b>${esc(r.n)}</b><span class="stars" aria-label="${r.s} estrelas">${stars(r.s)}</span><span class="lede" style="font-size:13px">${esc(r.t)}</span>${r.s<=3&&!r.r?chip(['Responder hoje','hot']):''}</div><p>${esc(r.x)}</p>${r.r?`<div class="reply">Resposta da loja: ${esc(r.r)}</div>`:S.edit===i?`<label class="f" for="rr">Resposta sugerida pela IA (pode editar)<textarea id="rr" rows="3">${esc(sug(r))}</textarea></label><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm teal" data-a="save" data-v="${i}">Publicar resposta</button><button class="btn sm ghost" data-a="cancel">Cancelar</button></div>`:`<div><button class="btn sm ghost" data-a="reply" data-v="${i}">Responder</button></div>`}</div>`).join('')}</div>
+  <div class="stackv">
+   <div class="panel"><div class="big">${avgTxt}</div><div class="stars">${stars(Math.round(avg))}</div><div class="lede" style="font-size:14px">${revTotal} avaliações no Google</div>
+    <div class="dist">${[5,4,3,2,1].map(s=>`<div><span>${s} ★</span><span class="bar"><i style="width:${(DIST[s]/revTotal*100).toFixed(1)}%"></i></span><span class="n">${DIST[s]}</span></div>`).join('')}</div></div>
+   <div class="panel"><h2>Como funciona</h2><ol class="steps"><li><b class="k">1</b><span>O cliente compra e a venda é registrada.</span></li><li><b class="k">2</b><span>Depois de <select id="delay" aria-label="Tempo de espera" style="width:auto;display:inline-block;min-height:36px;padding:4px 8px">${['30 minutos','2 horas','1 dia'].map(o=>`<option${o===S.delay?' selected':''}>${o}</option>`).join('')}</select> ele recebe no WhatsApp o link para avaliar no Google.</span></li><li><b class="k">3</b><span>Nota de 1 a 3 estrelas avisa você na hora, para resolver o problema e responder.</span></li></ol></div>
+  </div>
+ </div>`});
+const sug=r=>{const f=r.n.split(' ')[0];return r.s<=3?`Oi, ${f}! Sentimos muito pela demora na sua troca. Já mudamos nosso processo para responder no mesmo dia. Chama a gente no WhatsApp que resolvemos com prioridade.`:`Agradecemos demais, ${f}! Ficamos felizes com sua visita. Esperamos você de novo.`};
+V.reativacao=()=>({t:`${SEGS[0][1]+SEGS[1][1]} clientes estão há mais de 60 dias sem comprar`,l:'Escolha um grupo, ajuste a mensagem e agende. Só recebe quem aceitou receber mensagens da loja, como pedem a LGPD e as regras do WhatsApp.',h:`${lock('reativacao')}
+ <div class="grid2">
+  <div class="panel stackv"><h2 style="margin:0">Nova campanha</h2>
+   <div class="segs">${SEGS.map(([n,q],i)=>`<button data-a="seg" data-v="${i}" aria-pressed="${i===S.seg}"><span>${esc(n)}</span><b>${q} clientes</b></button>`).join('')}</div>
+   <label class="f" for="rmsg">Mensagem ({nome} vira o nome do cliente)<textarea id="rmsg" rows="4">${esc(S.msg)}</textarea></label>
+   <div><button class="btn" data-a="sched">Agendar para ${SEGS[S.seg][1]} clientes</button></div>
+  </div>
+  <div class="panel"><h2>Campanhas</h2><div class="tw"><table class="tbl stack"><thead><tr><th>Campanha</th><th class="n">Enviadas</th><th class="n">Respostas</th><th class="n">Vendas</th><th>Status</th></tr></thead><tbody>${CAMPS.map(c=>`<tr><td><b>${esc(c.n)}</b><div class="lede" style="font-size:13px">${esc(c.seg)}</div></td><td class="n">${c.e}</td><td class="n">${c.r}</td><td class="n">${c.v}</td><td>${chip([c.st,c.st==='Concluída'?'ok':''])}</td></tr>`).join('')}</tbody></table></div></div>
+ </div>`});
+const garment=(d,f)=>`<svg viewBox="0 0 100 90" aria-hidden="true"><path d="${d}" fill="${f}"/><path d="${d}" fill="none" stroke="rgba(0,0,0,.12)" stroke-width="1.5"/></svg>`;
+V.site=()=>({t:'Seu site trouxe 211 conversas em 30 dias',l:'O site fica no ar 24h, com o chat de IA no canto. Peça mudanças por aqui que a agência atualiza.',h:`${lock('site')}
+ <div class="grid2">
+  <div class="browser" aria-label="Prévia do site"><div class="bar"><span></span><span></span><span></span><em>auroramoda.example</em></div><div class="ws">
+   <div class="wnav"><b>Aurora Moda</b><span>Novidades</span><span>Vestidos</span><span>Contato</span></div>
+   <div class="whero"><h3>Coleção verão</h3><p>Peças leves para dias longos. Retire na loja ou receba em casa.</p><span class="wbtn">Ver coleção</span></div>
+   <div class="wprod">${[['M38 10h24l4 14-8 4 14 52H28l14-52-8-4z','#c4532d','Vestido midi floral','R$ 189'],['M30 12l12-4h16l12 4 14 16-12 8-6-6v50H34V30l-6 6-12-8z','#2b3a67','Camisa de linho','R$ 149'],['M32 8h36l6 74H56L50 34l-6 48H26z','#b89a6a','Calça pantalona','R$ 169']].map(([d,f,n,p])=>`<div>${garment(d,f)}<b>${n}</b><br>${p}</div>`).join('')}</div>
+   <div class="wchat"><span>Oi! Posso te ajudar a escolher?</span><i>IA</i></div>
+  </div></div>
+  <div class="stackv">
+   <div class="panel"><h2>Últimos 30 dias</h2><div class="tw"><table class="tbl"><tbody>${[['Visitas','1.284'],['Conversas no chat','211'],['Cliques no WhatsApp','162'],['Contatos pelo formulário','23']].map(([a,b])=>`<tr><td>${a}</td><td class="n"><b>${b}</b></td></tr>`).join('')}</tbody></table></div></div>
+   <div class="panel"><h2>Pedir alteração no site</h2><form id="fsite" class="stackv"><label class="f" for="sq">O que você quer mudar?<textarea id="sq" rows="3" placeholder="Ex.: colocar a promoção de Natal na página inicial"></textarea></label><div><button class="btn teal">Enviar pedido</button></div></form>
+    ${S.changes.length?`<div style="margin-top:12px">${S.changes.map(c=>`<div class="prow"><span>${esc(c)}</span>${chip(['Em andamento',''])}</div>`).join('')}</div>`:''}</div>
+  </div>
+ </div>`});
+V.plano=()=>{
+ const act=Object.keys(MODS).filter(k=>S.active.has(k)),av=Object.keys(MODS).filter(k=>!S.active.has(k)),t=total();
+ return {t:`Seu plano: ${brl(t)} por mês`,l:`${act.length} de 5 sistemas ativos. Você pode adicionar ou tirar sistemas quando quiser, sem multa.`,h:`
+ <div class="grid2">
+  <div class="panel"><h2>Ativos</h2>${act.length?act.map(k=>`<div class="prow"><div><b>${esc(MODS[k].n)}</b><p>${esc(MODS[k].d)}</p></div><div style="display:flex;gap:10px;align-items:center"><span class="price">${brl(MODS[k].p)}</span><button class="btn sm ghost" data-a="rm" data-v="${k}">Remover</button></div></div>`).join(''):'<p class="lede">Nenhum sistema ativo.</p>'}
+   <div class="prow" style="border-top:1.5px solid var(--line2)"><b>Total mensal</b><span class="price" style="font-size:20px">${brl(t)}</span></div></div>
+  <div class="panel"><h2>Adicione ao seu plano</h2>${av.length?av.map(k=>`<div class="prow"><div><b>${esc(MODS[k].n)}</b><p>${esc(MODS[k].d)}</p></div><button class="btn sm" data-a="add" data-v="${k}">Ativar · ${brl(MODS[k].p)}</button></div>`).join(''):'<p class="lede">Você já tem todos os sistemas.</p>'}</div>
+ </div>
+ <div class="panel" style="margin-top:12px"><h2>Faturas</h2><div class="tw"><table class="tbl stack"><thead><tr><th>Mês</th><th>Vencimento</th><th class="n">Valor</th><th>Status</th></tr></thead><tbody>${[['Dezembro 2026','10/12/2026',t,'Em aberto'],['Novembro 2026','10/11/2026',891,'Paga'],['Outubro 2026','10/10/2026',694,'Paga']].map(([m,d,v,s])=>`<tr><td>${m}</td><td class="nw">${d}</td><td class="n">${brl(v)}</td><td>${chip([s,s==='Paga'?'ok':'hot'])}</td></tr>`).join('')}</tbody></table></div></div>`};
+};
+
+function render(){
+ const v=V[S.view]?S.view:'inicio',o=V[v]();
+ $('#nav').innerHTML=NAV.map(([k,n,i,m])=>`<a href="#${k}"${k===v?' aria-current="page"':''}>${ic(i)}<span>${n}</span>${m&&!S.active.has(m)?'<span class="tag">+ ativar</span>':''}</a>`).join('');
+ $('#ttl').textContent=o.t;$('#lede').textContent=o.l;$('#view').innerHTML=o.h;
+}
+function go(v){S.view=V[v]?v:'inicio';render()}
+let tt;function toast(m,undo){$('#tmsg').textContent=m;const b=$('#toast');b.querySelector('button')?.remove();if(undo){const u=document.createElement('button');u.textContent='Desfazer';u.dataset.a=undo[0];u.dataset.v=undo[1];b.append(u)}b.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>b.classList.remove('on'),4000)}
+
+function drawBot(){
+ $('#bmsgs').innerHTML=S.bot.map(([w,t])=>`<div class="m ${w==='c'?'eu':'ia'}">${w==='ia'?'<small>IA</small>':''}${esc(t)}</div>`).join('')+(S.typing?'<div class="m ia"><small>IA</small>digitando…</div>':'');
+ $('#bmsgs').scrollTop=1e6;
+ $('#btopics').textContent=S.topics.length||S.handoff?`Resumo que vai para o dono: perguntou sobre ${S.topics.join(', ')||'outro assunto'}${S.handoff?` · ${S.handoff} ${S.handoff>1?'perguntas passadas':'pergunta passada'} para a equipe`:''}.`:'';
+ $('#bchips').innerHTML=['Qual o horário de sábado?','Posso trocar uma peça?','Entregam em Campinas?','Parcela no cartão?'].map(q=>`<button type="button" data-a="ask" data-v="${q}">${q}</button>`).join('');
+}
+function ask(q){
+ q=q.trim();if(!q||S.typing)return;S.bot.push(['c',q]);S.typing=true;drawBot();
+ setTimeout(()=>{const hit=FAQ.find(([r])=>r.test(q));let a;
+  if(hit){a=hit[1];if(hit[2]&&!S.topics.includes(hit[2]))S.topics.push(hit[2])}else{a='Boa pergunta! Vou passar para a equipe da loja, que responde por aqui em breve. Já mandei um resumo da conversa para eles.';S.handoff++}
+  S.typing=false;S.bot.push(['ia',a]);drawBot()},700);
+}
+
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v;
+ if(a==='go'){if(b.dataset.c)S.cur=+b.dataset.c;if(location.hash==='#'+v)go(v);else location.hash=v}
+ else if(a==='add'){S.active.add(v);render();toast(`${MODS[v].n} ativado. Novo total: ${brl(total())}/mês`)}
+ else if(a==='rm'){S.active.delete(v);render();toast(`${MODS[v].n} removido`,['add',v])}
+ else if(a==='conv'){S.cur=+v;render();if(innerWidth<1000)$('#thread').scrollIntoView({block:'start'})}
+ else if(a==='take'){const c=CONVS[S.cur];if(c.st==='assumida'){c.st=c.prev||'resolvida'}else{c.prev=c.st;c.st='assumida'}render()}
+ else if(a==='sw'){S.on=!S.on;render()}
+ else if(a==='reply'){S.edit=+v;render();$('#rr')?.focus()}
+ else if(a==='cancel'){S.edit=null;render()}
+ else if(a==='save'){const t=$('#rr').value.trim();if(t){REVS[+v].r=t;S.edit=null;render();toast('Resposta publicada no Google (simulação)')}}
+ else if(a==='seg'){S.seg=+v;render()}
+ else if(a==='sched'){const[n,q]=SEGS[S.seg];CAMPS.unshift({n:'Nova campanha',seg:n,e:q,r:'—',v:'—',st:'Agendada'});render();toast(`Campanha agendada para ${q} clientes (simulação)`)}
+ else if(a==='bot'){$('#drawer').classList.add('open');drawBot();setTimeout(()=>$('#bq').focus(),260)}
+ else if(a==='close'){$('#drawer').classList.remove('open')}
+ else if(a==='ask'){ask(v)}
+});
+document.addEventListener('input',e=>{
+ if(e.target.id==='tmpl'){S.tmpl=e.target.value;$('#tprev').textContent=S.tmpl}
+ if(e.target.id==='rmsg')S.msg=e.target.value;
+});
+document.addEventListener('change',e=>{if(e.target.id==='delay'){S.delay=e.target.value;toast(`Pedido de avaliação sai ${S.delay} depois da compra`)}});
+document.addEventListener('submit',e=>{
+ e.preventDefault();const f=e.target;
+ if(f.id==='fbot'){ask($('#bq').value);$('#bq').value=''}
+ if(f.id==='fthread'){const t=$('#tq').value.trim();if(!t)return;const c=CONVS[S.cur];c.m.push(['eu',t]);if(c.st!=='assumida'){c.prev=c.st;c.st='assumida'}c.t='Agora';render();$('#tq').focus()}
+ if(f.id==='fsite'){const t=$('#sq').value.trim();if(!t)return;S.changes.unshift(t);render();toast('Pedido enviado para a agência')}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#drawer').classList.remove('open')});
+addEventListener('hashchange',()=>go(location.hash.slice(1)));
+go(location.hash.slice(1));
+}
+</script>
+</body>
+</html>
