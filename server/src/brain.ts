@@ -13,6 +13,7 @@ import type { Logger } from "pino";
 import { applyBooking, bookingContext, type BookingOutcome } from "./agenda.js";
 import { generateReply, type BookingContext } from "./ai.js";
 import { config } from "./config.js";
+import { aiHealth } from "./health.js";
 import {
   db,
   getStore,
@@ -28,6 +29,7 @@ import {
 import {
   SlidingWindow,
   buildHistory,
+  classifyAiError,
   decideAi,
   describeContent,
   isMissedCall,
@@ -247,7 +249,19 @@ export class Brain {
         return null;
       });
     }
-    const ai = await generateReply(store, turns, agenda);
+    let ai: Awaited<ReturnType<typeof generateReply>>;
+    try {
+      ai = await generateReply(store, turns, agenda);
+      aiHealth.worked();
+    } catch (err) {
+      // Sem saldo, chave errada ou API fora do ar: o cliente não pode ficar sem resposta.
+      // A conversa vai para o dono (que recebe o aviso no WhatsApp) e o admin vê o problema no painel.
+      const problem = classifyAiError(err);
+      aiHealth.failed(problem);
+      this.log.error({ err, conversationId, problem }, "a IA não respondeu");
+      await this.handoff(session, store, conv, contact, "A IA está fora do ar no momento", last.body);
+      return;
+    }
     this.log.info({ conversationId, model: ai.model, cost: ai.costUsd, callOwner: ai.callOwner, ok: ai.ok }, "IA respondeu");
 
     // Enquanto a IA pensava, o cliente mandou mais coisa ou o dono assumiu? Descarta e deixa a próxima rodada responder.

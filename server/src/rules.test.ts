@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  classifyAiError,
   SlidingWindow,
   buildHistory,
   cleanReply,
@@ -149,4 +150,17 @@ test("SlidingWindow conta só o último minuto", () => {
   w.add(30_000);
   assert.equal(w.count(59_000), 2);
   assert.equal(w.count(61_000), 1);
+});
+
+test("classifica falhas da IA", () => {
+  assert.equal(classifyAiError({ status: 402, type: "billing_error" }), "no_balance");
+  assert.equal(
+    classifyAiError({ status: 400, message: '400 {"type":"error","error":{"type":"invalid_request_error","message":"Your credit balance is too low to access the Anthropic API."}}' }),
+    "no_balance",
+  );
+  assert.equal(classifyAiError({ status: 401, error: { error: { type: "authentication_error" } } }), "bad_key");
+  assert.equal(classifyAiError({ status: 403 }), "bad_key");
+  assert.equal(classifyAiError({ status: 529, type: "overloaded_error" }), "unavailable");
+  assert.equal(classifyAiError(new Error("fetch failed")), "unavailable");
+  assert.equal(classifyAiError(undefined), "unavailable");
 });

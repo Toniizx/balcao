@@ -22,10 +22,10 @@ const totalCredits = (s: StoreOverview) => s.credits_monthly + s.credits_extra;
 // O servidor do WhatsApp avisa a cada 30 segundos que está vivo.
 function ServerStatus() {
   const { t, lang } = useT();
-  const [hb, setHb] = useState<{ last_seen: string; sessions: number; version: string | null } | null | undefined>(undefined);
+  const [hb, setHb] = useState<{ last_seen: string; sessions: number; version: string | null; ai_error: "no_balance" | "bad_key" | null; ai_error_at: string | null } | null | undefined>(undefined);
   useEffect(() => {
     const load = () =>
-      supabase.from("server_heartbeat").select("last_seen, sessions, version").maybeSingle().then(({ data }) => setHb(data ?? null));
+      supabase.from("server_heartbeat").select("last_seen, sessions, version, ai_error, ai_error_at").maybeSingle().then(({ data }) => setHb(data ?? null));
     load();
     const id = setInterval(load, 30_000);
     return () => clearInterval(id);
@@ -39,6 +39,12 @@ function ServerStatus() {
       <div className="c">
         {hb ? `${t("serverSessions", { n: num(hb.sessions, lang) })} · ${t("serverLastSeen")} ${when(hb.last_seen, lang)}` : t("serverNever")}
       </div>
+      {online && hb?.ai_error && (
+        <p className="err" role="alert" style={{ margin: "10px 0 0" }}>
+          {t(hb.ai_error === "no_balance" ? "aiNoBalance" : "aiBadKey")}
+          {hb.ai_error_at && <> ({when(hb.ai_error_at, lang)})</>}
+        </p>
+      )}
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { sendReminders, sendReviewRequests } from "./automations.js";
 import { Brain } from "./brain.js";
 import { config, SERVER_VERSION } from "./config.js";
 import { db } from "./db.js";
+import { aiHealth } from "./health.js";
 import { SessionManager } from "./whatsapp.js";
 
 const log = pino({ level: config.logLevel });
@@ -35,6 +36,8 @@ async function heartbeat() {
     last_seen: new Date().toISOString(),
     version: SERVER_VERSION,
     sessions: manager.connectedCount(),
+    ai_error: aiHealth.current()?.code ?? null,
+    ai_error_at: aiHealth.current()?.at ?? null,
   });
   if (error) throw error;
 }

@@ -41,4 +41,4 @@ export const config = {
   historyMessages: number("HISTORY_MESSAGES", 30),
 };
 
-export const SERVER_VERSION = "0.2.0";
+export const SERVER_VERSION = "0.2.1";

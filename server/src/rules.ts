@@ -107,6 +107,22 @@ export function costUsd(model: string, usage: Usage, fallbackModel?: string): nu
   return Math.round(total * 1_000_000) / 1_000_000;
 }
 
+// ---------- Falhas da IA ----------
+
+// "no_balance": acabou o saldo da conta da Anthropic. "bad_key": chave errada ou sem permissão.
+// "unavailable": qualquer outra falha (API fora do ar, sobrecarga...), que costuma passar sozinha.
+export type AiProblem = "no_balance" | "bad_key" | "unavailable";
+
+export function classifyAiError(err: unknown): AiProblem {
+  const e = (err ?? {}) as { status?: unknown; type?: unknown; error?: { error?: { type?: unknown } }; message?: unknown };
+  const status = typeof e.status === "number" ? e.status : null;
+  const type = typeof e.type === "string" ? e.type : typeof e.error?.error?.type === "string" ? e.error.error.type : "";
+  const message = typeof e.message === "string" ? e.message : "";
+  if (status === 402 || type === "billing_error" || /credit balance/i.test(message)) return "no_balance";
+  if (status === 401 || status === 403 || type === "authentication_error" || type === "permission_error") return "bad_key";
+  return "unavailable";
+}
+
 // ---------- Histórico para a IA ----------
 
 // send_status null numa mensagem "system" = registro interno (ex.: horário marcado), o cliente não recebeu.

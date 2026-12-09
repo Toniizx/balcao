@@ -12,7 +12,7 @@ export default function NewStore() {
   const [plans, setPlans] = useState<Plan[]>([]);
   const [form, setForm] = useState({
     store_name: "", niche: "", phone: "", owner_name: "", owner_email: "",
-    plan_id: "", ai_model: "claude-opus-5-5", locale: "pt-BR",
+    plan_id: "", ai_model: "claude-haiku-5-5", locale: "pt-BR",
   });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);

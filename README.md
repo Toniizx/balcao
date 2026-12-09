@@ -21,6 +21,13 @@ Plataforma para vender automação de atendimento para negócios locais: atenden
 - Cada resposta guarda tokens e custo real em dólar (`credit_ledger`), para o admin ver o lucro por loja.
 - A renovação roda todo dia às 03:17 UTC pelo `pg_cron` (`reset_monthly_credits`).
 
+### Custo da IA e saldo da Anthropic
+
+- Toda loja nova usa o **Claude Haiku 5.5**, o modelo mais barato: cerca de US$ 0,50 a US$ 1 a cada 1.000 respostas. O Opus 5.5 custa umas 40 vezes mais. Dá para trocar o modelo de uma loja específica no painel do admin (Haiku $, Sonnet $$, Opus $$$).
+- Os créditos de cada plano limitam o gasto: uma loja nunca gasta mais que as respostas do plano dela. Com o Haiku, mesmo o plano Completo (6.000 respostas) usado até o fim fica em uns US$ 3 a US$ 6 por mês.
+- O saldo da conta da Anthropic (console.anthropic.com > Billing) é um só para todas as lojas. Se ele acabar, a IA para em **todas** as lojas ao mesmo tempo: as conversas vão para os donos e o painel do admin mostra o aviso "A IA parou: acabou o saldo". Para não acontecer, deixe uma folga e ligue a recarga automática no Billing.
+- O custo real de cada loja aparece no painel do admin. Confira na primeira semana e ajuste o saldo.
+
 ## Segurança (resumo)
 
 - Row Level Security em todas as tabelas.
