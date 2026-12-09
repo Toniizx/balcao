@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#070b10" />
+    <title>Balcão</title>
+    <script>
+      // Aplica o tema salvo antes de desenhar a página (evita piscar).
+      try { document.documentElement.dataset.theme = localStorage.getItem("balcao-theme") === "light" ? "light" : "dark"; } catch { document.documentElement.dataset.theme = "dark"; }
+    </script>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <script type="module" crossorigin src="./assets/index-DXt90R3D.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CKCyi-01.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
