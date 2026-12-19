@@ -15,12 +15,19 @@ export default function StoreAgents() {
   const { store, overview, reload, base } = useStoreData();
   const [dash, setDash] = useState<DashboardData | null>(null);
   const [requests, setRequests] = useState<number | null>(null);
+  const [react, setReact] = useState<{ sent: number; replied: number; booked: number } | null>(null);
 
   useEffect(() => {
     if (!store) return;
     supabase.rpc("store_dashboard", { p_store: store.id, p_days: 30 }).then(({ data }) => setDash(data as DashboardData));
     supabase.from("review_requests").select("id", { count: "exact", head: true }).eq("store_id", store.id)
       .gte("created_at", new Date(Date.now() - 30 * 86_400_000).toISOString()).then(({ count }) => setRequests(count ?? 0));
+    supabase.from("reactivations").select("replied_at, booked_at").eq("store_id", store.id)
+      .gte("created_at", new Date(Date.now() - 30 * 86_400_000).toISOString()).limit(1000)
+      .then(({ data, error }) => {
+        if (error || !data) return;
+        setReact({ sent: data.length, replied: data.filter((r) => r.replied_at).length, booked: data.filter((r) => r.booked_at).length });
+      });
   }, [store]);
 
   if (!store || !overview) return <Loading />;
@@ -91,7 +98,33 @@ export default function StoreAgents() {
           )}
         </Agent>
 
-        <Agent icon="refresh" name={t("agent_reativacao")} desc={t("agent_reativacao_d")} type="typeAutomation" status="soon" />
+        {s.reactivation_enabled === undefined ? (
+          <Agent icon="refresh" name={t("agent_reativacao")} desc={t("agent_reativacao_d")} type="typeAutomation" status="soon" />
+        ) : (
+          <Agent icon="refresh" name={t("agent_reativacao")} desc={t("agent_reativacao_d")} type="typeAutomation"
+            status={live(s.reactivation_enabled, "reativacao")}
+            stat={react && mod("reativacao") ? t("statReactivation", { sent: num(react.sent, lang), replied: num(react.replied, lang), booked: num(react.booked, lang) }) : undefined}
+            on={s.reactivation_enabled} onToggle={mod("reativacao") ? () => automation({ reactivation_enabled: !s.reactivation_enabled }) : undefined}>
+            {mod("reativacao") && (
+              <>
+                <MessageEditor id="ra" value={s.reactivation_message ?? ""} onSave={(v) => automation({ reactivation_message: v })} hint={t("placeholdersReactivation")} />
+                <div className="stackv" style={{ gap: 12 }}>
+                  <label className="f" htmlFor="ra-days">{t("reactivationAfter")}
+                    <select id="ra-days" value={s.reactivation_days} onChange={(e) => void automation({ reactivation_days: Number(e.target.value) })}>
+                      {withValue([30, 45, 60, 90, 120, 180], s.reactivation_days).map((d) => <option key={d} value={d}>{t("daysAgoN", { n: d })}</option>)}
+                    </select>
+                  </label>
+                  <label className="f" htmlFor="ra-limit">{t("reactivationPerDay")}
+                    <select id="ra-limit" value={s.reactivation_daily_limit} onChange={(e) => void automation({ reactivation_daily_limit: Number(e.target.value) })}>
+                      {withValue([5, 10, 15, 20], s.reactivation_daily_limit).map((n) => <option key={n} value={n}>{t("perDayN", { n })}</option>)}
+                    </select>
+                  </label>
+                </div>
+                <p className="small" style={{ margin: 0 }}>{t("reactivationSafety")}</p>
+              </>
+            )}
+          </Agent>
+        )}
       </div>
     </>
   );
@@ -163,4 +196,9 @@ function MessageEditor({ id, value, onSave, hint }: { id: string; value: string;
       </div>
     </form>
   );
+}
+
+// Opções de um select, incluindo o valor atual se ele não estiver na lista.
+function withValue(options: number[], value?: number) {
+  return value == null || options.includes(value) ? options : [...options, value].sort((a, b) => a - b);
 }

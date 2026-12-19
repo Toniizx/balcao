@@ -86,6 +86,11 @@ export type Store = {
   review_message: string;
   review_delay_hours: number;
   google_place_id: string | null;
+  // Opcionais: só existem depois da migração 0010.
+  reactivation_enabled?: boolean;
+  reactivation_days?: number;
+  reactivation_daily_limit?: number;
+  reactivation_message?: string;
 };
 
 // Dia da semana ("0" = domingo) -> faixas ["HH:MM", "HH:MM"] no horário da loja.

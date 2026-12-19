@@ -44,7 +44,7 @@ Plataforma para vender automação de atendimento para negócios locais: atenden
 | Conversas | Caixa de entrada com os dados do contato ao lado: etapa, valor, etiquetas, anotações, próximo horário e botão para ligar ou desligar a IA naquele contato. Quando a IA marca um horário, aparece "Agendamento criado" no meio da conversa. |
 | Contatos | Funil em colunas (Novo lead, Em atendimento, Agendado, Fechado, Perdido): arraste o cartão para mudar de etapa. Também tem a lista com busca e o botão "Novo contato". |
 | Agenda | Semana com os horários de atendimento, os horários marcados (pela IA ou pelo dono) e a linha de "agora". Aba de horários de atendimento e serviços (duração e preço). Aba "No celular" com o link para assinar no iPhone ou no Google Agenda. |
-| Agentes | Cada automação com status (Piloto automático, Pausado, Falta configurar), botão de ligar e a mensagem que ela manda: atendente IA, agendador, retorno de ligação, lembrete de horário e pedido de avaliação. Reativação aparece como "Em breve". |
+| Agentes | Cada automação com status (Piloto automático, Pausado, Falta configurar), botão de ligar e a mensagem que ela manda: atendente IA, agendador, retorno de ligação, lembrete de horário, pedido de avaliação e reativação. |
 | Reputação | Nota do Google, total de avaliações, as avaliações mais recentes, link para avaliar e pedidos de avaliação enviados. Só nos planos com o módulo Avaliações. |
 
 O contato muda de etapa sozinho:
@@ -153,7 +153,13 @@ Um programa Node.js que fica ligado 24 horas. Ele mantém o WhatsApp de cada loj
 
 ### Proteções do número
 
-- A IA só responde quem mandou mensagem. Ela nunca puxa conversa.
+- A IA só responde quem mandou mensagem. Ela nunca puxa conversa. A única exceção é a Reativação, que o dono liga na página Agentes (planos com o módulo "reativacao"). Ela segue estes limites:
+  - só chama quem já mandou mensagem para a loja antes e sumiu há o tempo escolhido (30 a 180 dias, padrão 45), e nunca quem sumiu há mais de 1 ano;
+  - nunca chama quem pediu para parar, quem está marcado como perdido, quem a IA ignora ou quem já tem horário marcado;
+  - cada contato recebe no máximo uma a cada 120 dias;
+  - só de segunda a sábado, das 9h às 19h no fuso da loja;
+  - uma mensagem de cada vez, com pelo menos 7 minutos entre uma e outra (com variação ao acaso), até o limite diário (padrão 10);
+  - a página Agentes mostra quantos foram chamados, quantos responderam e quantos marcaram horário em 30 dias.
 - Se o dono puxa conversa com alguém novo pelo celular, a IA nunca responde essa pessoa. O dono pode ligar a IA para esse contato no app.
 - Quando o dono responde (no celular ou no app), a IA para naquela conversa. Ela volta quando o dono clica em "Devolver para a IA" ou depois de 12 horas sem o dono responder.
 - O servidor ignora grupos, status, canais e listas de transmissão.

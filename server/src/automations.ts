@@ -43,6 +43,7 @@ async function claim(id: string, column: "reminder_sent_at" | "review_requested_
 async function enqueue(storeId: string, contactId: string, body: string) {
   const conv = await openConversation(storeId, contactId, config.conversationIdleHours);
   await insertMessage({ store_id: storeId, conversation_id: conv.id, author: "system", body, send_status: "pending" });
+  return conv.id as string;
 }
 
 // Lembrete: entre 24h e 1h antes, para horários marcados com pelo menos 3h de antecedência.
@@ -113,5 +114,35 @@ export async function sendReviewRequests(manager: SessionManager, log: Logger) {
     });
     if (ins.error) throw ins.error;
     log.info({ appointment: a.id }, "pedido de avaliação na fila");
+  }
+}
+
+// Reativação: chama de volta, uma de cada vez, quem já foi cliente e sumiu.
+// O banco escolhe no máximo um contato por loja e só no horário comercial (segunda a sábado, 9h às 19h),
+// respeitando o limite diário e um intervalo de 7 minutos entre envios. Aqui ainda pulamos
+// algumas rodadas ao acaso, para os envios não saírem em intervalos certinhos.
+type Candidate = {
+  store_id: string;
+  contact_id: string;
+  contact_name: string | null;
+  locale: string;
+  message: string;
+  last_service: string | null;
+};
+
+export async function sendReactivations(manager: SessionManager, log: Logger, random = Math.random) {
+  const { data, error } = await db.rpc("server_reactivation_candidates");
+  if (error) throw error;
+  for (const c of (data ?? []) as Candidate[]) {
+    if (!manager.get(c.store_id)?.connected) continue;
+    if (random() < 0.4) continue;
+    // Registra antes de enviar: se o servidor cair no meio, o contato não recebe duas vezes.
+    const ins = await db.from("reactivations").insert({ store_id: c.store_id, contact_id: c.contact_id })
+      .select("id").single();
+    if (ins.error) throw ins.error;
+    const body = fillTemplate(c.message, { nome: c.contact_name, servico: c.last_service ?? undefined }, c.locale);
+    const conversationId = await enqueue(c.store_id, c.contact_id, body);
+    await db.from("reactivations").update({ conversation_id: conversationId }).eq("id", ins.data.id);
+    log.info({ store: c.store_id, contact: c.contact_id }, "reativação na fila");
   }
 }
