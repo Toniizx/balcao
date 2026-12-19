@@ -137,7 +137,7 @@ begin
      where v.id = new.conversation_id
        and r.contact_id = v.contact_id
        and r.replied_at is null
-       and r.created_at < new.created_at
+       and r.created_at <= new.created_at
        and r.created_at > new.created_at - interval '7 days';
   end if;
   return null;
