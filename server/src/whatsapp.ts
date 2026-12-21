@@ -38,6 +38,8 @@ export class StoreSession {
   private retries = 0;
   private qrCount = 0;
   private opened = false;
+  // Número para o qual já pedimos o código de conexão nesta tentativa.
+  private pairedFor: string | null = null;
   private auth: Awaited<ReturnType<typeof useDatabaseAuthState>> | null = null;
   private retryTimer: NodeJS.Timeout | null = null;
   private inbox: Promise<void> = Promise.resolve();
@@ -126,8 +128,25 @@ export class StoreSession {
         await this.endWith("qr_timeout", true);
         return;
       }
+      // Conectar pelo número: pede um código de 8 letras ao WhatsApp, em vez de mostrar o QR Code.
+      const { data: row } = await db.from("whatsapp_sessions").select("pair_phone").eq("store_id", this.storeId).maybeSingle();
+      const pairPhone = (row as { pair_phone: string | null } | null)?.pair_phone ?? null;
+      if (pairPhone) {
+        if (this.pairedFor !== pairPhone && !sock.authState.creds.registered) {
+          this.pairedFor = pairPhone;
+          try {
+            const code = await sock.requestPairingCode(pairPhone);
+            this.log.info("código de conexão gerado");
+            await setSession(this.storeId, { status: "qr", qr: null, pair_code: code, last_error: null });
+          } catch (err) {
+            this.log.error({ err }, "falha ao pedir código de conexão");
+            await this.endWith("pair_failed", true);
+          }
+        }
+        return;
+      }
       const image = await QRCode.toDataURL(qr, { margin: 1, width: 320 });
-      await setSession(this.storeId, { status: "qr", qr: image, last_error: null });
+      await setSession(this.storeId, { status: "qr", qr: image, pair_code: null, last_error: null });
     }
 
     if (connection === "open") {
@@ -136,7 +155,7 @@ export class StoreSession {
       this.qrCount = 0;
       this.retries = 0;
       this.log.info({ phone: this.phone }, "WhatsApp conectado");
-      await setSession(this.storeId, { status: "connected", qr: null, phone: this.phone, last_error: null });
+      await setSession(this.storeId, { status: "connected", qr: null, pair_code: null, phone: this.phone, last_error: null });
     }
 
     if (connection === "close") {
@@ -178,7 +197,7 @@ export class StoreSession {
   // gerenciador não religar a sessão no meio do caminho.
   private async endWith(reason: string, wipe: boolean) {
     this.stopping = true;
-    await setSession(this.storeId, { status: "disconnected", qr: null, wanted: false, last_error: reason });
+    await setSession(this.storeId, { status: "disconnected", qr: null, pair_code: null, wanted: false, last_error: reason });
     await this.stop({ logout: false, wipe });
   }
 

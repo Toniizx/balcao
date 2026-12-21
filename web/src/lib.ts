@@ -175,6 +175,8 @@ export type WhatsAppSession = {
   wanted: boolean;
   phone: string | null;
   qr: string | null;
+  pair_phone?: string | null;
+  pair_code?: string | null;
   last_error: string | null;
   updated_at: string;
 };

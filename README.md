@@ -233,7 +233,7 @@ Funciona no Windows e no Mac. O WhatsApp só responde enquanto o computador esti
    - **Windows:** `Iniciar no Windows.bat`. Se aparecer "O Windows protegeu o computador", clique em **Mais informações** > **Executar assim mesmo**.
    - **Mac:** `Iniciar no Mac.command`. Se o Mac bloquear, clique com o botão direito > **Abrir** > **Abrir**.
 4. Na primeira vez ele pede a chave secreta do Supabase e a chave do Claude, confere se elas funcionam e instala o que precisa (uns minutos). As chaves ficam só no arquivo `.env` dessa pasta.
-5. Quando aparecer **"Pronto! O servidor está ligado."**, abra o app, entre na loja e clique em **Conectar WhatsApp**.
+5. Quando aparecer **"Pronto! O servidor está ligado."**, abra o app, entre na loja e clique em **Conectar com QR Code**. Se a câmera do celular não ler o QR Code, digite o número da loja embaixo e clique em **Gerar código**: o app mostra um código de 8 letras, e no celular você toca em "Conectar com número de telefone" (embaixo da câmera) e digita o código.
 
 Das próximas vezes é só dar dois cliques de novo. Para pegar uma versão nova, baixe o zip de novo e copie o arquivo `.env` da pasta antiga para a nova.
 

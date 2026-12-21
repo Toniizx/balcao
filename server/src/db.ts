@@ -154,7 +154,7 @@ export async function updateConversation(id: string, patch: Partial<Conversation
 
 export async function setSession(
   storeId: string,
-  patch: { status?: "disconnected" | "connecting" | "qr" | "connected"; qr?: string | null; phone?: string | null; last_error?: string | null; wanted?: boolean },
+  patch: { status?: "disconnected" | "connecting" | "qr" | "connected"; qr?: string | null; pair_code?: string | null; phone?: string | null; last_error?: string | null; wanted?: boolean },
 ) {
   const { error } = await db
     .from("whatsapp_sessions")
