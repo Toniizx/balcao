@@ -223,23 +223,23 @@ Rodar a linha de instalação de novo não estraga nada: ela só atualiza.
 
 Rode **só um** servidor por vez. Dois servidores com as mesmas lojas fazem o WhatsApp derrubar as sessões.
 
-### Rodar no computador (para testar)
+### Rodar no seu computador (para testar sem VPS)
 
-Precisa do Node.js 22 ou mais novo. Dentro da pasta `server`:
+Funciona no Windows e no Mac. O WhatsApp só responde enquanto o computador estiver ligado, com a janela aberta e sem entrar em repouso.
 
-```bash
-npm install
-```
+1. Instale o **Node.js** (versão LTS) em [nodejs.org](https://nodejs.org).
+2. Baixe o Balcão: [github.com/Toniizx/balcao/archive/refs/heads/main.zip](https://github.com/Toniizx/balcao/archive/refs/heads/main.zip) e descompacte.
+3. Abra a pasta `balcao-main`, depois `server`, e dê dois cliques em:
+   - **Windows:** `Iniciar no Windows.bat`. Se aparecer "O Windows protegeu o computador", clique em **Mais informações** > **Executar assim mesmo**.
+   - **Mac:** `Iniciar no Mac.command`. Se o Mac bloquear, clique com o botão direito > **Abrir** > **Abrir**.
+4. Na primeira vez ele pede a chave secreta do Supabase e a chave do Claude, confere se elas funcionam e instala o que precisa (uns minutos). As chaves ficam só no arquivo `.env` dessa pasta.
+5. Quando aparecer **"Pronto! O servidor está ligado."**, abra o app, entre na loja e clique em **Conectar WhatsApp**.
 
-```bash
-cp .env.example .env
-```
+Das próximas vezes é só dar dois cliques de novo. Para pegar uma versão nova, baixe o zip de novo e copie o arquivo `.env` da pasta antiga para a nova.
 
-Preencha o `.env` e depois:
+**Só pode ter um servidor ligado de cada vez.** Quando passar para a VPS, desligue o do computador antes. A conexão do WhatsApp fica guardada no banco, então a VPS continua de onde o computador parou, sem ler o QR Code de novo.
 
-```bash
-npm run dev
-```
+Para quem programa, dentro da pasta `server`: `npm install`, copie `.env.example` para `.env`, preencha e rode `npm run dev`.
 
 Testes das regras (não precisa de internet):
 
