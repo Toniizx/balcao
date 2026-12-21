@@ -36,9 +36,9 @@ export const config = {
   // Mensagem de chamada perdida: no máximo uma por contato nesse intervalo.
   missedCallCooldownHours: number("MISSED_CALL_COOLDOWN_HOURS", 6),
   // QR Codes mostrados antes de desistir (cada um dura uns 20 segundos).
-  maxQrCodes: number("MAX_QR_CODES", 6),
+  maxQrCodes: number("MAX_QR_CODES", 12),
   // Quantas mensagens da conversa a IA lê.
   historyMessages: number("HISTORY_MESSAGES", 30),
 };
 
-export const SERVER_VERSION = "0.3.1";
+export const SERVER_VERSION = "0.3.2";

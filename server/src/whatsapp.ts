@@ -80,7 +80,8 @@ export class StoreSession {
     const sock = makeWASocket({
       auth: { creds: state.creds, keys: makeCacheableSignalKeyStore(state.keys, waLog) },
       logger: waLog,
-      browser: Browsers.ubuntu("Balcão"),
+      // Aparece no celular como o WhatsApp Desktop de um Mac, que o WhatsApp reconhece sem estranhar.
+      browser: Browsers.macOS("Desktop"),
       // false: o celular do dono continua recebendo as notificações normalmente.
       markOnlineOnConnect: false,
       syncFullHistory: false,
