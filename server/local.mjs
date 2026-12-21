@@ -14,7 +14,6 @@ const here = dirname(fileURLToPath(import.meta.url));
 const envFile = join(here, ".env");
 const stamp = join(here, "node_modules", ".balcao-lock");
 const SUPABASE_URL = "https://dxisauluzrgspazywwya.supabase.co";
-const npm = process.platform === "win32" ? "npm.cmd" : "npm";
 
 function stop(msg) {
   console.error(`\n${msg}\n`);
@@ -23,7 +22,10 @@ function stop(msg) {
 
 function run(args, what) {
   console.log(`\n${what}...`);
-  const r = spawnSync(npm, args, { cwd: here, stdio: "inherit", shell: process.platform === "win32" });
+  // No Windows o npm é um .cmd e precisa do shell; os argumentos são fixos, escritos aqui.
+  const r = process.platform === "win32"
+    ? spawnSync(`npm ${args.join(" ")}`, { cwd: here, stdio: "inherit", shell: true })
+    : spawnSync("npm", args, { cwd: here, stdio: "inherit" });
   if (r.status !== 0) stop(`Deu erro em: ${what}. Tire uma print desta janela e mande para o Claude (confira antes que nenhuma chave aparece nela).`);
 }
 

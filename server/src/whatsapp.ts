@@ -1,5 +1,6 @@
 import makeWASocket, {
   Browsers,
+  proto,
   DisconnectReason,
   generateMessageIDV2,
   jidDecode,
@@ -15,6 +16,12 @@ import { useDatabaseAuthState } from "./authState.js";
 import { config } from "./config.js";
 import { db, setSession } from "./db.js";
 import { typingDelayMs } from "./rules.js";
+
+const SKIPPED_HISTORY: number[] = [
+  proto.HistorySync.HistorySyncType.RECENT,
+  proto.HistorySync.HistorySyncType.FULL,
+  proto.HistorySync.HistorySyncType.ON_DEMAND,
+];
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -77,7 +84,9 @@ export class StoreSession {
       // false: o celular do dono continua recebendo as notificações normalmente.
       markOnlineOnConnect: false,
       syncFullHistory: false,
-      shouldSyncHistoryMessage: () => false,
+      // Recebe só os pacotes pequenos do histórico: eles trazem o mapa de números (LID) que o
+      // WhatsApp precisa para a conexão ficar estável. O histórico de conversas antigas fica de fora.
+      shouldSyncHistoryMessage: ({ syncType }) => !SKIPPED_HISTORY.includes(syncType ?? -1),
       getMessage: async () => undefined,
     });
     this.sock = sock;
